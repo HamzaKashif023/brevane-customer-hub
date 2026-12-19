@@ -179,6 +179,27 @@ export type NotifyResult = {
   detail?: string
 }
 
+export type CallMatch = 'numéro client' | 'numéro démo (remplaçant)' | 'inconnu'
+export type CallEvent = {
+  id: number
+  at: string | null
+  phone_display: string | null
+  customer_id: string | null
+  customer_name: string | null
+  branch: Branch | null
+  match: CallMatch | string | null
+  simulated: boolean
+  provider: 'twilio' | 'simulation' | string | null
+}
+export type CallEventsResult = { events: CallEvent[] }
+export type SimulateCallResult = { ok: boolean; event: CallEvent | null; detail?: string }
+export type CallsDemo = {
+  demo_customer_id: string | null
+  demo_customer_name: string | null
+  phone_configured: boolean
+  twilio_number: string | null
+}
+
 export class ApiError extends Error {
   status: number
   constructor(status: number, message: string) {
@@ -230,4 +251,13 @@ export const api = {
   timeline: (id: string) => req<Timeline>(`/jobs/${encodeURIComponent(id)}/timeline`),
   notify: (id: string, step: StepKey) =>
     req<NotifyResult>(`/jobs/${encodeURIComponent(id)}/notify`, { method: 'POST', body: JSON.stringify({ step }) }),
+  /** Without `after`, returns the recent buffer (used once at load to learn the latest id). */
+  callsEvents: (after?: number) => req<CallEventsResult>(`/calls/events${qs({ after })}`),
+  /** No customerId -> the backend picks the demo customer. */
+  callsSimulate: (customerId?: string) =>
+    req<SimulateCallResult>('/calls/simulate', {
+      method: 'POST',
+      body: JSON.stringify(customerId ? { customer_id: customerId } : {}),
+    }),
+  callsDemo: () => req<CallsDemo>('/calls/demo'),
 }

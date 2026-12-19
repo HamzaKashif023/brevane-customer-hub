@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react'
 import { CalendarDaysIcon, UsersIcon } from 'lucide-react'
 import { Toaster } from '@/components/ui/sonner'
 import { HealthIndicator } from '@/components/HealthIndicator'
+import { IncomingCall, SimulateCallButton } from '@/components/IncomingCall'
 import { CustomerPage } from '@/pages/CustomerPage'
 import { DispatchPage } from '@/pages/DispatchPage'
 import { cn } from '@/lib/utils'
@@ -54,7 +55,8 @@ export default function App() {
             Planning 1–5 déc.
           </NavTab>
         </nav>
-        <div className="ml-auto">
+        <div className="ml-auto flex items-center gap-4">
+          <SimulateCallButton />
           <HealthIndicator />
         </div>
       </header>
@@ -74,6 +76,7 @@ export default function App() {
           />
         )}
       </main>
+      <IncomingCall />
       <Toaster position="bottom-right" richColors />
     </div>
   )

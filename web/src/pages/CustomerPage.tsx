@@ -14,6 +14,7 @@ import {
 import { Skeleton } from '@/components/ui/skeleton'
 import { BranchBadge } from '@/components/BranchBadge'
 import { CustomerSearch } from '@/components/CustomerSearch'
+import { SimulateCallButton } from '@/components/IncomingCall'
 import { Empty, ErrorBox, Section } from '@/components/Section'
 import { SourceTag } from '@/components/SourceTag'
 import { InvoiceStatusBadge, JobStatusBadge, PriorityBadge } from '@/components/StatusBadge'
@@ -109,7 +110,10 @@ function CustomerView({
               {c.created && <span>· client depuis le {fmtShortDate(c.created)}</span>}
             </div>
           </div>
-          <SourceTag source={c.source} />
+          <div className="flex flex-col items-end gap-1.5">
+            <SourceTag source={c.source} />
+            <SimulateCallButton customerId={c.id} label="Simuler un appel de ce client" variant="inline" />
+          </div>
         </div>
 
         <dl className="mt-3 grid gap-x-6 gap-y-1.5 text-sm sm:grid-cols-2 xl:grid-cols-3">
