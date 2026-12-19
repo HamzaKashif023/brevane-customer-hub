@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import { toast } from 'sonner'
-import { ArrowRightIcon, BotIcon, Loader2Icon, MailIcon, PhoneCallIcon, PhoneIcon, PhoneIncomingIcon, PhoneMissedIcon, SearchIcon, XIcon } from 'lucide-react'
+import { ArrowRightIcon, BotIcon, PhoneOffIcon, Loader2Icon, MailIcon, PhoneCallIcon, PhoneIcon, PhoneIncomingIcon, PhoneMissedIcon, SearchIcon, XIcon } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Skeleton } from '@/components/ui/skeleton'
 import { BranchBadge } from '@/components/BranchBadge'
@@ -9,6 +9,7 @@ import { api, type CallEvent, type CallsDemo, type CustomerDetail } from '@/lib/
 import { fmtEur, fmtShortDate, contractStatusLabel } from '@/lib/format'
 import { CustomerWarnings } from '@/components/CustomerWarnings'
 import { cn } from '@/lib/utils'
+import { useRepPhone, type RepLine } from '@/lib/repPhone'
 
 const POLL_MS = 2000
 const MAX_CARDS = 3
@@ -30,6 +31,7 @@ function goto(hash: string) {
 export function IncomingCall() {
   const [cards, setCards] = useState<CallEvent[]>([])
   const lastId = useRef<number | null>(null)
+  const rep = useRepPhone()
 
   useEffect(() => {
     let alive = true
@@ -91,13 +93,13 @@ export function IncomingCall() {
   return (
     <div className="pointer-events-none fixed top-14 right-4 z-50 flex w-[380px] max-w-[calc(100vw-2rem)] flex-col gap-3">
       {cards.map((ev) => (
-        <CallCard key={ev.id} ev={ev} onClose={() => close(ev.id)} />
+        <CallCard key={ev.id} ev={ev} onClose={() => close(ev.id)} line={rep.line} onHangUp={rep.hangUp} />
       ))}
     </div>
   )
 }
 
-function CallCard({ ev, onClose }: { ev: CallEvent; onClose: () => void }) {
+function CallCard({ ev, onClose, line, onHangUp }: { ev: CallEvent; onClose: () => void; line: RepLine; onHangUp: () => void }) {
   const unknown = ev.match === 'unknown' || !ev.customer_id
   const missed = ev.state === 'missed'
   const handover = ev.state === 'handover'
@@ -157,6 +159,21 @@ function CallCard({ ev, onClose }: { ev: CallEvent; onClose: () => void }) {
           </div>
         )}
         {(ai || handover) && <AiStatus ev={ev} />}
+        {ev.state === 'answered' && line === 'talking' && (
+          <div className="flex items-center gap-2 rounded-md border border-emerald-300 bg-emerald-50 p-2 text-xs text-emerald-950">
+            <span className="relative flex size-2.5">
+              <span className="absolute inline-flex size-full animate-ping rounded-full bg-emerald-400 opacity-75" />
+              <span className="relative inline-flex size-2.5 rounded-full bg-emerald-600" />
+            </span>
+            <span className="font-medium">You are talking to the caller.</span>
+            <Button size="sm" variant="destructive" className="ml-auto h-7" onClick={onHangUp}>
+              <PhoneOffIcon /> Hang up
+            </Button>
+          </div>
+        )}
+        {ev.state === 'answered' && line === 'ready' && answering && (
+          <p className="text-xs text-muted-foreground">Connecting the caller to this computer…</p>
+        )}
         <div className="flex flex-wrap items-center gap-1.5 text-[11px]">
           {ev.match && (
             <span className="rounded bg-slate-100 px-1.5 py-0.5 text-slate-700">

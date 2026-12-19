@@ -65,9 +65,35 @@ def _b64(b: bytes) -> str:
     return base64.urlsafe_b64encode(b).rstrip(b"=").decode()
 
 
-def voice_token(ttl: int = 600) -> dict:
+REP_IDENTITY = "hub_rep"
+
+
+def rep_token() -> dict:
+    """Token for the hub (laptop): receives the call when a rep presses Answer."""
+    return voice_token(ttl=3600, ident=REP_IDENTITY, incoming=True)
+
+
+def redirect_call(call_sid: str | None, url: str) -> bool:
+    """Move a live Twilio call to new TwiML right away (used when a rep presses Answer during the ring time)."""
     env = _voice_env()
-    ident = identity()
+    if not env or not call_sid or not call_sid.startswith("CA"):
+        return False
+    try:
+        r = httpx.post(f"https://api.twilio.com/2010-04-01/Accounts/{env['TWILIO_ACCOUNT_SID']}/Calls/{call_sid}.json",
+                       auth=(env["TWILIO_API_KEY_SID"], env["TWILIO_API_KEY_SECRET"]),
+                       data={"Url": url, "Method": "POST"}, timeout=8.0)
+        return r.status_code < 300
+    except httpx.HTTPError:
+        return False
+
+
+def public_base() -> str:
+    return (os.getenv("PUBLIC_BASE_URL") or os.getenv("RENDER_EXTERNAL_URL") or "").rstrip("/")
+
+
+def voice_token(ttl: int = 600, ident: str | None = None, incoming: bool = False) -> dict:
+    env = _voice_env()
+    ident = ident or identity()
     if not env or not ident:
         raise PhoneError(503, "Browser calling is not configured on this server.")
     now = int(time.time())
@@ -80,7 +106,7 @@ def voice_token(ttl: int = 600) -> dict:
         "exp": now + ttl,
         "grants": {
             "identity": ident,
-            "voice": {"incoming": {"allow": False}, "outgoing": {"application_sid": env["TWILIO_TWIML_APP_SID"]}},
+            "voice": {"incoming": {"allow": incoming}, "outgoing": {"application_sid": env["TWILIO_TWIML_APP_SID"]}},
         },
     }
     signing = _b64(json.dumps(header, separators=(",", ":")).encode()) + "." + _b64(

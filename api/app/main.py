@@ -375,7 +375,18 @@ def calls_answer(event_id: int):
     ev = CALLS.answer(event_id)
     if ev is None:
         return JSONResponse({"ok": False, "detail": f"Unknown call: {event_id}"}, status_code=404)
-    return {"ok": True, "event": ev}
+    sid = ev.pop("call_sid", None)
+    base = phone_svc.public_base()
+    bridged = bool(base) and phone_svc.redirect_call(sid, f"{base}/api/voice/answer")
+    return {"ok": True, "event": ev, "bridged": bridged}
+
+
+@app.get("/api/phone/rep-token")
+def phone_rep_token():
+    try:
+        return phone_svc.rep_token()
+    except phone_svc.PhoneError as e:
+        return JSONResponse({"ok": False, "detail": e.detail}, status_code=e.status)
 
 
 @app.post("/api/callbacks/live/{event_id}/called-back")

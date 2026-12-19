@@ -88,7 +88,9 @@ def answer(store: Store, form: dict) -> str:
     sid = form.get("CallSid") or ""
     ev = CALLS.by_sid(sid) or CALLS.latest_ringing(_caller_phone(form))
     if ev and ev["state"] == "answered":
-        return _xml(_say("A colleague has your file on screen and is taking your call now. Thank you.") + '<Pause length="2"/><Hangup/>')
+        # A rep pressed Answer: bridge the caller to the hub (the rep's browser).
+        return _xml('<Dial answerOnBridge="true" timeout="15"><Client>hub_rep</Client></Dial>'
+                    + _say("Sorry, we could not connect you. A colleague will call you back within the hour. Goodbye.") + "<Hangup/>")
     if ev and ev["state"] == "missed":
         return _xml("<Hangup/>")
     cid = ev["customer_id"] if ev else None

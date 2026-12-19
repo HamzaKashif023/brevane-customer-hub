@@ -216,7 +216,7 @@ class CallService:
                         e["state"] = "answered"
                         e["ended_at"] = _now()
                         e["ring_seconds"] = _secs(e["at"], e["ended_at"])
-                    return _public(e)
+                    return _public(e) | {"call_sid": e["call_sid"]}
         return None
 
     def hang_up(self, phone: str | None, max_age_s: int = 600) -> dict | None:
@@ -260,7 +260,7 @@ def _secs(a: str, b: str) -> int:
 
 
 def _public(e: dict) -> dict:
-    return {k: v for k, v in e.items() if k != "phone_e164"}
+    return {k: v for k, v in e.items() if k not in ("phone_e164", "call_sid")}
 
 
 CALLS = CallService()
