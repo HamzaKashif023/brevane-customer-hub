@@ -63,8 +63,8 @@
       "onError": "continueErrorOutput",
       "credentials": {
         "gmailOAuth2": {
-          "id": "pd4E48xx23o1j99F",
-          "name": "Gmail account 2"
+          "id": "9U6EzZF0s8bUUvMq",
+          "name": "hackathon"
         }
       },
       "parameters": {
