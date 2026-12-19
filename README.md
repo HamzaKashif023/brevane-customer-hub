@@ -11,6 +11,8 @@
 | **AI Workflow Flowchart** | Just below. Product AI flows in section 5 and [docs/AI_FLOWCHART.md](docs/AI_FLOWCHART.md) |
 | **Source** | https://github.com/HamzaKashif023/brevane-customer-hub |
 
+Demo video (2 min 18 s, recorded on the live site): [docs/demo.mp4](docs/demo.mp4)
+
 Presentation: https://drive.google.com/file/d/1mXV1Y9UdYAlHhqXRVB_cv5uBWjd-G8PR/view
 
 > **Judge 1-Click Access:** No login. Open the URL; everything runs on the Brévane dataset loaded server-side.
