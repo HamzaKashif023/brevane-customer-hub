@@ -34,15 +34,15 @@
 ## 2. What We Built
 
 1. **Customer 360, Paris + Lyon merged** — search by name, ID, city, postcode, phone or SIRET; see contracts, open jobs, invoices (unpaid / overdue), recent Aircall calls and emails, plus the duplicate record in the other branch. Every row shows the source file it came from.
-2. **Job timeline on the real 1–5 Dec dispatch board** — for each job: part ordered → part received → visit booked → technician on the way → job done. **Each step is derived from a real record** (original visit report, dispatch note, schedule status) and quotes it as evidence; steps not reached are shown as "à venir", never faked.
-3. **Proactive French customer messages** — for each reached step, an email + SMS in French filled with real values (customer, part, slot, technician). One click sends it through **n8n → Gmail** to the demo inbox; the SMS is shown as a labelled mock.
-4. **Live incoming-call card** — a call to the demo number goes Twilio → n8n → the hub, which looks up the caller and pops their card before anyone answers. A "Simuler un appel entrant" button triggers the exact same path without a phone.
+2. **Job timeline on the real 1–5 Dec dispatch board** — for each job: part ordered → part received → visit booked → technician on the way → job done. **Each step is derived from a real record** (original visit report, dispatch note, schedule status) and quotes it as evidence; steps not reached are shown as "upcoming", never faked.
+3. **Proactive customer messages** — for each reached step, an email + SMS in English filled with real values (customer, part, slot, technician). One click sends it through **n8n → Gmail** to the demo inbox; the SMS is shown as a labelled mock.
+4. **Live incoming-call card** — a call to the demo number goes Twilio → n8n → the hub, which looks up the caller and pops their card before anyone answers. A "Simulate incoming call" button triggers the exact same path without a phone.
 
 ## 3. Live Proof & How to Test in 60 Seconds
 
-1. **Clients** → search `CLI-10820` (Paris, 7 unpaid invoices, open job) or `411LY0724` (Lyon, 12 unpaid). Duplicate across branches: `411LY2090` ↔ `CLI-30109`.
-2. **Planning 1–5 déc.** → open `PLAN-2026-0008` (part arrived, return visit booked), `PLAN-2026-0080` (waiting for part), `PLAN-2026-0145` (technician on site).
-3. Expand a step → read the French message → **Envoyer l'e-mail** → the real n8n/Gmail result (message id or the real error) is shown.
+1. **Customers** → search `CLI-10820` (Paris, 7 unpaid invoices, open job) or `411LY0724` (Lyon, 12 unpaid). Duplicate across branches: `411LY2090` ↔ `CLI-30109`.
+2. **Schedule 1–5 Dec** → open `PLAN-2026-0008` (part arrived, return visit booked), `PLAN-2026-0080` (waiting for part), `PLAN-2026-0145` (technician on site).
+3. Expand a step → read the customer message → **Send email to customer (demo inbox)** → the real n8n/Gmail result (message id or the real error) is shown.
 
 ## 4. Business Value & Bigger Vision
 
@@ -80,7 +80,7 @@ flowchart TD
     A & B & C --> T1 --> T2 --> D
 ```
 
-- **Models & roles:** Claude Opus 5.5 (Claude Code) as lead: data discovery, contract, integration and QA; three Claude sub-agents built backend, frontend and n8n in parallel against one written API contract. Customer messages are deterministic French templates filled from the data (no LLM in the message path, so nothing can be invented).
+- **Models & roles:** Claude Opus 5.5 (Claude Code) as lead: data discovery, contract, integration and QA; three Claude sub-agents built backend, frontend and n8n in parallel against one written API contract. Customer messages are deterministic English templates filled from the data (no LLM in the message path, so nothing can be invented).
 - **Orchestration:** the contract was written first so agents never waited on each other; each owned separate folders; only the lead committed.
 - **Verification:** every timeline step must cite the record it comes from; agents tested on real IDs; the lead re-ran the must-work path end to end and scanned exports for secrets before each commit.
 
