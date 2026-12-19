@@ -1,97 +1,107 @@
 import { useEffect, useState } from 'react'
-import { Badge } from '@/components/ui/badge'
-import { Button } from '@/components/ui/button'
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
-import { Textarea } from '@/components/ui/textarea'
-import { SAMPLE_ITEMS, SAMPLE_PROMPT } from '@/data/sample'
-import { api, type ChatResult, type Health, type Provider } from '@/lib/api'
+import { CalendarDaysIcon, UsersIcon } from 'lucide-react'
+import { Toaster } from '@/components/ui/sonner'
+import { HealthIndicator } from '@/components/HealthIndicator'
+import { CustomerPage } from '@/pages/CustomerPage'
+import { DispatchPage } from '@/pages/DispatchPage'
+import { cn } from '@/lib/utils'
+
+type View = 'clients' | 'planning'
+type Route = { view: View; customerId: string | null; jobId: string | null }
+
+// Tiny hash router: #/clients/CLI-10004 or #/planning/PLAN-2026-0008 (survives refresh, back button works).
+function parseHash(): Route {
+  const [, view, id] = window.location.hash.split('/')
+  const decoded = id ? decodeURIComponent(id) : null
+  if (view === 'planning') return { view: 'planning', customerId: null, jobId: decoded }
+  return { view: 'clients', customerId: decoded, jobId: null }
+}
 
 export default function App() {
-  const [health, setHealth] = useState<Health | null>(null)
-  const [healthErr, setHealthErr] = useState<string | null>(null)
-  const [prompt, setPrompt] = useState(SAMPLE_PROMPT)
-  const [result, setResult] = useState<ChatResult | null>(null)
-  const [provider, setProvider] = useState<Provider>('openai')
-  const [loading, setLoading] = useState(false)
-  const [error, setError] = useState<string | null>(null)
+  const [route, setRoute] = useState<Route>(parseHash)
+  // Remember the last selection of each view when switching tabs.
+  const [lastCustomer, setLastCustomer] = useState<string | null>(route.customerId)
+  const [lastJob, setLastJob] = useState<string | null>(route.jobId)
 
   useEffect(() => {
-    api.health().then(setHealth).catch((e) => setHealthErr(String(e)))
+    const onHash = () => setRoute(parseHash())
+    window.addEventListener('hashchange', onHash)
+    return () => window.removeEventListener('hashchange', onHash)
   }, [])
 
-  async function run() {
-    setLoading(true)
-    setError(null)
-    try {
-      setResult(await api.chat(prompt, provider))
-    } catch (e) {
-      setError(String(e))
-    } finally {
-      setLoading(false)
-    }
+  useEffect(() => {
+    if (route.customerId) setLastCustomer(route.customerId)
+    if (route.jobId) setLastJob(route.jobId)
+  }, [route])
+
+  const go = (view: View, id: string | null) => {
+    window.location.hash = `/${view}${id ? '/' + encodeURIComponent(id) : ''}`
   }
 
   return (
-    <main className="mx-auto max-w-3xl space-y-6 p-8">
-      <header className="flex items-center justify-between">
-        <h1 className="text-2xl font-semibold">Hackathon starter</h1>
-        {health ? (
-          <Badge variant="secondary">API ok</Badge>
-        ) : (
-          <Badge variant="destructive">{healthErr ? 'API offline' : 'checking API...'}</Badge>
-        )}
+    <div className="flex min-h-screen flex-col bg-slate-50">
+      <header className="sticky top-0 z-20 flex h-12 items-center gap-4 bg-slate-900 px-4 text-white">
+        <div className="flex items-baseline gap-2">
+          <span className="text-base font-semibold tracking-tight">Brévane</span>
+          <span className="text-slate-400">·</span>
+          <span className="text-sm text-slate-200">Hub service client</span>
+        </div>
+        <nav className="flex gap-1">
+          <NavTab active={route.view === 'clients'} onClick={() => go('clients', lastCustomer)} icon={<UsersIcon />}>
+            Clients
+          </NavTab>
+          <NavTab active={route.view === 'planning'} onClick={() => go('planning', lastJob)} icon={<CalendarDaysIcon />}>
+            Planning 1–5 déc.
+          </NavTab>
+        </nav>
+        <div className="ml-auto">
+          <HealthIndicator />
+        </div>
       </header>
 
-      <Card>
-        <CardHeader>
-          <CardTitle>Demo path: ask the AI</CardTitle>
-          <CardDescription>
-            Calls FastAPI at /api/ai/chat. Without an API key it returns a labelled mock reply.
-          </CardDescription>
-        </CardHeader>
-        <CardContent className="space-y-3">
-          <Textarea value={prompt} onChange={(e) => setPrompt(e.target.value)} rows={3} />
-          <div className="flex gap-2">
-            {(['anthropic', 'openai'] as const).map((p) => (
-              <Button key={p} size="sm" variant={provider === p ? 'default' : 'outline'} onClick={() => setProvider(p)}>
-                {p === 'anthropic' ? 'Claude' : 'OpenAI'}
-              </Button>
-            ))}
-          </div>
-          <Button onClick={run} disabled={loading || !prompt.trim()}>
-            {loading ? 'Thinking...' : 'Run'}
-          </Button>
-          {error && <p className="text-sm text-red-600">{error}</p>}
-          {result && (
-            <div className="space-y-2 rounded-md border p-3">
-              <div className="flex gap-2">
-                <Badge variant="outline">{result.provider}</Badge>
-                {result.mock && <Badge variant="destructive">Mock response</Badge>}
-              </div>
-              {result.error && <p className="text-xs text-muted-foreground">Fallback reason: {result.error}</p>}
-              <p className="whitespace-pre-wrap text-sm">{result.text}</p>
-            </div>
-          )}
-        </CardContent>
-      </Card>
+      <main className="mx-auto w-full max-w-[1500px] flex-1 p-4">
+        {route.view === 'clients' ? (
+          <CustomerPage
+            customerId={route.customerId}
+            onSelectCustomer={(id) => go('clients', id)}
+            onOpenJob={(id) => go('planning', id)}
+          />
+        ) : (
+          <DispatchPage
+            jobId={route.jobId}
+            onSelectJob={(id) => go('planning', id)}
+            onOpenCustomer={(id) => go('clients', id)}
+          />
+        )}
+      </main>
+      <Toaster position="bottom-right" richColors />
+    </div>
+  )
+}
 
-      <Card>
-        <CardHeader>
-          <CardTitle className="flex items-center gap-2">
-            Items <Badge variant="outline">Sample data</Badge>
-          </CardTitle>
-        </CardHeader>
-        <CardContent>
-          <ul className="space-y-1 text-sm">
-            {SAMPLE_ITEMS.map((i) => (
-              <li key={i.id} className="flex justify-between">
-                <span>{i.title}</span>
-                <span className="text-muted-foreground">{i.status}</span>
-              </li>
-            ))}
-          </ul>
-        </CardContent>
-      </Card>
-    </main>
+function NavTab({
+  active,
+  onClick,
+  icon,
+  children,
+}: {
+  active: boolean
+  onClick: () => void
+  icon: React.ReactNode
+  children: React.ReactNode
+}) {
+  return (
+    <button
+      type="button"
+      onClick={onClick}
+      aria-current={active ? 'page' : undefined}
+      className={cn(
+        'inline-flex h-8 items-center gap-1.5 rounded-md px-3 text-sm transition-colors [&_svg]:size-4',
+        active ? 'bg-white/15 text-white' : 'text-slate-300 hover:bg-white/10 hover:text-white',
+      )}
+    >
+      {icon}
+      {children}
+    </button>
   )
 }

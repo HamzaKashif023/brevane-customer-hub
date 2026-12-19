@@ -1,0 +1,73 @@
+# Brévane customer service hub — API contract (source of truth for web <-> api)
+
+All routes are under `/api`. JSON only. French text for anything shown to customers.
+Branch values: `"paris"` (Gennevilliers / Sellsy / Sage, CLI-xxxxx) or `"lyon"` (Vénissieux / EBP, 411LYxxxx).
+Dates: ISO strings (`YYYY-MM-DD` or `YYYY-MM-DDTHH:MM`), already normalized by the API (Lyon mixed formats parsed server-side). Money: numbers in euros (French decimals parsed server-side).
+Every list item that came from a source file carries `source` = the dataset file it came from (e.g. `"finance/factures_lyon_ebp.csv"`), so the UI can show provenance.
+
+## GET /api/health
+`{ "status": "ok", "data_loaded": true, "counts": { "customers": 5381, ... }, "n8n_configured": bool, "demo_inbox": "archaicgreece023@gmail.com" }`
+
+## GET /api/customers?q=<text>&limit=20
+Search by name, customer ID, city, postal code, SIRET (spaces stripped) or phone. Paris + Lyon merged.
+```json
+{ "results": [ { "id": "CLI-10004", "name": "Pausa Café Puteaux", "branch": "paris", "city": "Puteaux",
+  "postal_code": "92800", "segment": "Café-bar-brasserie", "active": true, "open_jobs": 1 } ], "total": 37 }
+```
+
+## GET /api/customers/{id}
+```json
+{
+  "customer": { "id", "name", "branch", "group": "Pausa Café" | null, "segment", "address", "postal_code", "city",
+    "siret", "contact": str|null, "phone": str|null, "email": str|null, "active": bool, "created": "YYYY-MM-DD"|null,
+    "credit_limit": number|null, "source" },
+  "related_ids": ["411LY0100"],            // same SIRET in the other branch (duplicates exist), may be []
+  "contracts": [ { "id", "tier", "status", "start", "end", "annual_price_ht", "machines", "renewal", "source" } ],
+  "open_jobs": [ { "id": "PLAN-2026-0008", "date", "slot", "type", "priority", "status", "status_label_fr",
+    "equipment_id", "technician", "part_expected": str|null, "source" } ],
+  "invoices": { "unpaid_count", "unpaid_total_ttc", "overdue_count",
+    "items": [ { "id", "date", "nature", "total_ht", "total_ttc", "due", "paid_on": str|null,
+      "reminders": int, "status": "payée"|"impayée"|"en retard", "source" } ] },   // most recent 20
+  "calls": [ { "datetime", "queue", "answered": bool, "wait_s", "duration_s", "agent", "reason", "note", "source" } ],  // most recent 10
+  "emails": [ { "id", "thread", "datetime", "mailbox", "from", "to", "subject", "snippet", "attachments": [str],
+    "match": "adresse email" | "nom du client", "source" } ]   // most recent 10; match = how it was linked
+}
+```
+404 `{ "detail": "..." }` if unknown.
+
+## GET /api/jobs?date=2026-12-01&branch=paris|lyon&status=planifiee|en_cours|en_attente_piece
+Dispatch board from `interventions/interventions_planifiees.csv` (1–5 Dec 2026, 190 rows). All filters optional.
+```json
+{ "jobs": [ { "id", "date", "slot", "branch", "customer_id", "customer_name", "equipment_id", "type", "type_label_fr",
+  "priority", "technician", "technician_name": str|null, "status", "status_label_fr", "part_expected": str|null,
+  "origin_visit": str|null, "dispatch_note" } ], "total": 190 }
+```
+
+## GET /api/jobs/{id}/timeline
+Steps are DERIVED FROM REAL RECORDS ONLY. A step not yet reached is `"upcoming"` — never faked as done.
+```json
+{
+  "job": { ...same fields as a /api/jobs item },
+  "customer": { "id", "name", "branch", "city" },
+  "equipment": { "id", "type", "brand", "model", "location" } | null,
+  "part": { "ref", "label", "stock_paris", "stock_lyon" } | null,
+  "origin_visit": { "id", "date", "technician", "summary", "source" } | null,
+  "steps": [
+    { "key": "visit_booked" | "technician_on_way" | "part_ordered" | "part_arrived" | "job_done",
+      "label_fr": "Visite planifiée", "state": "done" | "current" | "upcoming",
+      "date": str|null, "evidence": "Note dispatch: « Pièce COMP-KAL-114 reçue… »" | null,
+      "message": { "subject": "…", "email_body": "Bonjour …", "sms": "≤160 chars" } }
+  ]
+}
+```
+Step order: revisits (part involved) = part_ordered → part_arrived → visit_booked → technician_on_way → job_done.
+Repair/preventive without part = visit_booked → technician_on_way → job_done.
+
+## POST /api/jobs/{id}/notify   body `{ "step": "<step key>" }`
+Server builds the message for that step and POSTs it to the n8n webhook. **Recipient is forced server-side to the demo inbox** (`DEMO_INBOX` env); customer emails from the dataset are NEVER used.
+```json
+{ "ok": true, "email": { "sent": true, "to": "archaicgreece023@gmail.com", "gmail_message_id": "..." },
+  "sms": { "mock": true, "text": "...", "note": "SMS simulé — aucun SMS réel envoyé" },
+  "n8n_execution": "..."|null }
+```
+If n8n is not configured or fails: HTTP 502 `{ "ok": false, "detail": "<real error>" }`. Never report a send that did not happen.

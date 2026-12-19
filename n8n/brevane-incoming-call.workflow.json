@@ -1,0 +1,113 @@
+{
+  "name": "HACKATHON - Brévane incoming call (Twilio)",
+  "nodes": [
+    {
+      "id": "webhook",
+      "name": "Twilio Incoming Call",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2.1,
+      "position": [
+        0,
+        0
+      ],
+      "webhookId": "463b565d-0d90-4d52-aadf-5d1d2fb5e643",
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "brevane-incoming-call",
+        "responseMode": "responseNode",
+        "options": {}
+      }
+    },
+    {
+      "id": "notify-app",
+      "name": "Notify App Incoming Call",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        240,
+        0
+      ],
+      "onError": "continueErrorOutput",
+      "parameters": {
+        "method": "POST",
+        "url": "https://APP-URL-PENDING.invalid/api/calls/incoming",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "X-Brevane-Secret",
+              "value": "<SECRET>"
+            }
+          ]
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({ phone: $json.body.From || '', called: $json.body.To || '', call_sid: $json.body.CallSid || '', provider: 'twilio' }) }}",
+        "options": {
+          "timeout": 5000
+        }
+      }
+    },
+    {
+      "id": "respond-twiml",
+      "name": "Respond TwiML",
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.4,
+      "position": [
+        500,
+        0
+      ],
+      "parameters": {
+        "respondWith": "text",
+        "responseBody": "<?xml version=\"1.0\" encoding=\"UTF-8\"?><Response><Say language=\"fr-FR\">Bonjour, vous êtes bien chez Brévane Froid et Cuisine. Ceci est une démonstration du hub service client. Votre fiche client s'affiche à l'écran de nos conseillers. Merci et à bientôt.</Say><Pause length=\"1\"/><Hangup/></Response>",
+        "options": {
+          "responseCode": 200,
+          "responseHeaders": {
+            "entries": [
+              {
+                "name": "Content-Type",
+                "value": "text/xml"
+              }
+            ]
+          }
+        }
+      }
+    }
+  ],
+  "connections": {
+    "Twilio Incoming Call": {
+      "main": [
+        [
+          {
+            "node": "Notify App Incoming Call",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Notify App Incoming Call": {
+      "main": [
+        [
+          {
+            "node": "Respond TwiML",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Respond TwiML",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1",
+    "callerPolicy": "workflowsFromSameOwner",
+    "availableInMCP": false
+  }
+}
