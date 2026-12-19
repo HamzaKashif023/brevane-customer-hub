@@ -6,7 +6,7 @@ Dates: ISO strings (`YYYY-MM-DD` or `YYYY-MM-DDTHH:MM`), already normalized by t
 Every list item that came from a source file carries `source` = the dataset file it came from (e.g. `"finance/factures_lyon_ebp.csv"`), so the UI can show provenance.
 
 ## GET /api/health
-`{ "status": "ok", "data_loaded": true, "counts": { "customers": 5381, ... }, "n8n_configured": bool, "demo_inbox": "archaicgreece023@gmail.com" }`
+`{ "status": "ok", "data_loaded": true, "counts": { "customers": 5381, ... }, "n8n_configured": bool, "demo_inbox": "hkashif023@gmail.com" }`
 
 ## GET /api/customers?q=<text>&limit=20
 Search by name, customer ID, city, postal code, SIRET (spaces stripped) or phone. Paris + Lyon merged.
@@ -66,8 +66,33 @@ Repair/preventive without part = visit_booked → technician_on_way → job_done
 ## POST /api/jobs/{id}/notify   body `{ "step": "<step key>" }`
 Server builds the message for that step and POSTs it to the n8n webhook. **Recipient is forced server-side to the demo inbox** (`DEMO_INBOX` env); customer emails from the dataset are NEVER used.
 ```json
-{ "ok": true, "email": { "sent": true, "to": "archaicgreece023@gmail.com", "gmail_message_id": "..." },
+{ "ok": true, "email": { "sent": true, "to": "hkashif023@gmail.com", "gmail_message_id": "..." },
   "sms": { "mock": true, "text": "...", "note": "SMS simulé — aucun SMS réel envoyé" },
   "n8n_execution": "..."|null }
 ```
 If n8n is not configured or fails: HTTP 502 `{ "ok": false, "detail": "<real error>" }`. Never report a send that did not happen.
+
+## Live incoming-call card (Twilio → n8n → app)
+
+Call event shape (`CallEvent`):
+```json
+{ "id": 3, "at": "2026-12-19T13:05:12Z", "phone_display": "+33 6 •• •• 12 34",
+  "customer_id": "CLI-10004" | null, "customer_name": str|null, "branch": "paris"|"lyon"|null,
+  "match": "numéro client" | "numéro démo (remplaçant)" | "inconnu",
+  "simulated": bool, "provider": "twilio" | "simulation" }
+```
+- `match = "numéro démo (remplaçant)"`: the caller is the presenter's real phone (env `DEMO_CALLER_PHONE`), mapped to one synthetic customer (env `DEMO_CALLER_CUSTOMER_ID`). The UI must label this clearly as a demo stand-in.
+- `match = "numéro client"`: the number matched a customer phone in the CRM (Paris `telephone`, Lyon `Tél`, or a past Aircall `numero_appelant` → `client_ref`).
+
+### POST /api/calls/incoming  (called by n8n; header `X-Brevane-Secret` = N8N_WEBHOOK_SECRET, else 401)
+Body `{ "phone": "+33612341234", "called": "+1555...", "call_sid": "CA...", "provider": "twilio" }` → `{ "ok": true, "event": CallEvent }`
+
+### POST /api/calls/simulate  body `{ "customer_id": "CLI-10004" }` (or `{}` → the demo customer)
+Backup for the stage demo. Creates an event with `simulated: true`, `provider: "simulation"` → `{ "ok": true, "event": CallEvent }`
+
+### GET /api/calls/events?after=<id>
+Polling (every 2 s) → `{ "events": [CallEvent, ...] }` newest last, only ids > after; in-memory, last 50.
+
+### GET /api/calls/demo
+`{ "demo_customer_id": str|null, "demo_customer_name": str|null, "phone_configured": bool, "twilio_number": str|null }`
+The card itself reuses `GET /api/customers/{id}`.

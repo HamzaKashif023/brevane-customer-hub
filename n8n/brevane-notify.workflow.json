@@ -70,7 +70,7 @@
       "parameters": {
         "resource": "message",
         "operation": "send",
-        "sendTo": "archaicgreece023@gmail.com",
+        "sendTo": "hkashif023@gmail.com",
         "subject": "=[DÉMO Brévane] {{ $json.body.subject }}",
         "emailType": "text",
         "message": "={{ $json.body.email_body }}\n\n— Message de démonstration (hackathon), données synthétiques.",
@@ -90,7 +90,7 @@
       ],
       "parameters": {
         "respondWith": "json",
-        "responseBody": "={{ { ok: true, email: { sent: true, to: 'archaicgreece023@gmail.com', gmail_message_id: $json.id }, sms: { mock: true, text: $('Webhook').item.json.body.sms, note: 'SMS simulé — aucun SMS réel envoyé' }, execution_id: $execution.id } }}",
+        "responseBody": "={{ { ok: true, email: { sent: true, to: 'hkashif023@gmail.com', gmail_message_id: $json.id }, sms: { mock: true, text: $('Webhook').item.json.body.sms, note: 'SMS simulé — aucun SMS réel envoyé' }, execution_id: $execution.id } }}",
         "options": {
           "responseCode": 200,
           "responseHeaders": {

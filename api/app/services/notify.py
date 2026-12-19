@@ -5,7 +5,7 @@ import os
 
 import httpx
 
-DEFAULT_DEMO_INBOX = "archaicgreece023@gmail.com"
+DEFAULT_DEMO_INBOX = "hkashif023@gmail.com"
 
 
 class NotifyError(Exception):
