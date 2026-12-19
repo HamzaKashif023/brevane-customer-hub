@@ -235,6 +235,8 @@ def board_reset():
     call_agent.LOG.reset()
     CALLS.reset()
     jobsheets_svc.reset()
+    for _rows in get_store().invoices_by.values():
+        _rows[:] = [r for r in _rows if not r.get("_from_sheet")]
     return {"ok": True}
 
 
@@ -449,10 +451,26 @@ def jobsheets_photo(sheet_id: int):
     return Response(content=data, media_type=ctype, headers={"Cache-Control": "private, max-age=3600"})
 
 
+def _post_sheet_invoice(sheet: dict) -> None:
+    """An approved job-sheet invoice joins the customer's invoices right away (unpaid, due in 30 days)."""
+    import datetime as _dt
+    inv, cid = sheet.get("invoice"), (sheet.get("match") or {}).get("customer_id")
+    if not inv or not cid:
+        return
+    today = _dt.date.today()
+    row = {"id": inv["number"], "date": today.isoformat(), "nature": "intervention", "total_ht": inv["total_ht"],
+           "total_ttc": inv["total_ttc"], "due": (today + _dt.timedelta(days=30)).isoformat(), "paid_on": None,
+           "reminders": 0, "status": "unpaid" if inv["total_ttc"] > 0 else "paid",
+           "source": f"job sheet {sheet['id']} approved in the hub", "_from_sheet": True}
+    get_store().invoices_by.setdefault(cid, []).insert(0, row)
+
+
 @app.post("/api/jobsheets/{sheet_id}/approve")
 def jobsheets_approve(sheet_id: int):
     try:
-        return {"ok": True, "sheet": jobsheets_svc.SHEETS.approve(sheet_id)}
+        sheet = jobsheets_svc.SHEETS.approve(sheet_id)
+        _post_sheet_invoice(sheet)
+        return {"ok": True, "sheet": sheet}
     except jobsheets_svc.SheetError as e:
         return _sheet_err(e)
 
