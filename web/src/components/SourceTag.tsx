@@ -7,7 +7,7 @@ export function SourceTag({ source }: { source: string | null | undefined }) {
   if (!file) return null
   return (
     <span
-      title={`Source : ${source}`}
+      title={`Source: ${source}`}
       className="inline-flex max-w-full items-center gap-1 truncate rounded border border-dashed border-slate-300 px-1 py-px font-mono text-[10px] leading-tight text-slate-500"
     >
       <DatabaseIcon className="size-2.5 shrink-0" />

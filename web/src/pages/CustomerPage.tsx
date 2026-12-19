@@ -19,7 +19,7 @@ import { Empty, ErrorBox, Section } from '@/components/Section'
 import { SourceTag } from '@/components/SourceTag'
 import { InvoiceStatusBadge, JobStatusBadge, PriorityBadge } from '@/components/StatusBadge'
 import { api, type CustomerDetail } from '@/lib/api'
-import { fmtDate, fmtDateTime, fmtDuration, fmtEur, fmtShortDate } from '@/lib/format'
+import { fmtDate, fmtDateTime, fmtDuration, fmtEur, fmtShortDate, contractStatusLabel, renewalLabel, jobTypeLabel } from '@/lib/format'
 import { cn } from '@/lib/utils'
 
 export function CustomerPage({
@@ -42,7 +42,7 @@ export function CustomerPage({
         ) : (
           <div className="flex h-64 flex-col items-center justify-center gap-2 rounded-lg border border-dashed text-sm text-muted-foreground">
             <UsersIcon className="size-6" />
-            Recherchez un client puis sélectionnez-le pour afficher sa fiche complète.
+            Search for a customer, then select them to see their full file.
           </div>
         )}
       </div>
@@ -73,7 +73,7 @@ function CustomerView({
     }
   }, [id])
 
-  if (error) return <ErrorBox>Impossible de charger la fiche client {id} : {error}</ErrorBox>
+  if (error) return <ErrorBox>Could not load customer file {id}: {error}</ErrorBox>
   if (!data) return <CustomerSkeleton />
 
   const c = data.customer
@@ -92,7 +92,7 @@ function CustomerView({
         <div className="flex flex-wrap items-start justify-between gap-3">
           <div className="min-w-0">
             <div className="flex flex-wrap items-center gap-2">
-              <h2 className="text-lg font-semibold">{c.name || 'Client sans nom'}</h2>
+              <h2 className="text-lg font-semibold">{c.name || 'Unnamed customer'}</h2>
               <BranchBadge branch={c.branch} />
               <span
                 className={cn(
@@ -100,40 +100,40 @@ function CustomerView({
                   c.active === false ? 'bg-slate-200 text-slate-700' : 'bg-emerald-100 text-emerald-800',
                 )}
               >
-                {c.active === false ? 'Inactif' : c.active === true ? 'Actif' : 'Statut inconnu'}
+                {c.active === false ? 'Inactive' : c.active === true ? 'Active' : 'Status unknown'}
               </span>
             </div>
             <div className="mt-0.5 flex flex-wrap items-center gap-x-2 text-xs text-muted-foreground">
               <span className="font-mono">{c.id}</span>
-              {c.group && <span>· Groupe {c.group}</span>}
+              {c.group && <span>· Group {c.group}</span>}
               {c.segment && <span>· {c.segment}</span>}
-              {c.created && <span>· client depuis le {fmtShortDate(c.created)}</span>}
+              {c.created && <span>· customer since {fmtShortDate(c.created)}</span>}
             </div>
           </div>
           <div className="flex flex-col items-end gap-1.5">
             <SourceTag source={c.source} />
-            <SimulateCallButton customerId={c.id} label="Simuler un appel de ce client" variant="inline" />
+            <SimulateCallButton customerId={c.id} label="Simulate a call from this customer" variant="inline" />
           </div>
         </div>
 
         <dl className="mt-3 grid gap-x-6 gap-y-1.5 text-sm sm:grid-cols-2 xl:grid-cols-3">
-          <Info icon={<MapPinIcon />} label="Adresse">
+          <Info icon={<MapPinIcon />} label="Address">
             {[c.address, [c.postal_code, c.city].filter(Boolean).join(' ')].filter(Boolean).join(', ') || '—'}
           </Info>
           <Info icon={<UserIcon />} label="Contact">
             {c.contact || '—'}
           </Info>
-          <Info icon={<PhoneIcon />} label="Téléphone">
+          <Info icon={<PhoneIcon />} label="Phone">
             {c.phone ? <a className="hover:underline" href={`tel:${c.phone.replace(/\s/g, '')}`}>{c.phone}</a> : '—'}
           </Info>
-          <Info icon={<MailIcon />} label="E-mail">
+          <Info icon={<MailIcon />} label="Email">
             {c.email || '—'}
           </Info>
           <Info icon={<Building2Icon />} label="SIRET">
             <span className="font-mono">{c.siret || '—'}</span>
           </Info>
           {c.credit_limit != null && (
-            <Info icon={<span className="text-xs">€</span>} label="Encours autorisé">
+            <Info icon={<span className="text-xs">€</span>} label="Credit limit">
               {fmtEur(c.credit_limit)}
             </Info>
           )}
@@ -141,7 +141,7 @@ function CustomerView({
 
         {related.length > 0 && (
           <div className="mt-3 flex flex-wrap items-center gap-1.5 rounded-md bg-amber-50 px-2 py-1.5 text-xs">
-            <span className="text-amber-900">Même SIRET dans l’autre agence :</span>
+            <span className="text-amber-900">Same SIRET at the other branch:</span>
             {related.map((rid) => (
               <button
                 key={rid}
@@ -159,9 +159,9 @@ function CustomerView({
 
       <div className="grid gap-3 xl:grid-cols-2">
         {/* Open jobs */}
-        <Section title="Interventions en cours" count={jobs.length}>
+        <Section title="Open jobs" count={jobs.length}>
           {jobs.length === 0 ? (
-            <Empty>Aucune intervention en cours.</Empty>
+            <Empty>No open jobs.</Empty>
           ) : (
             <ul className="-mx-1 space-y-1">
               {jobs.map((j) => (
@@ -170,25 +170,25 @@ function CustomerView({
                     type="button"
                     onClick={() => onOpenJob(j.id)}
                     className="group w-full rounded-md px-1 py-1.5 text-left hover:bg-muted/60"
-                    title="Ouvrir le suivi de cette intervention"
+                    title="Open the tracking view for this job"
                   >
                     <div className="flex flex-wrap items-center gap-1.5 text-sm">
                       <span className="font-mono text-xs">{j.id}</span>
-                      <JobStatusBadge status={j.status} label={j.status_label_fr} />
+                      <JobStatusBadge status={j.status} label={j.status_label} />
                       <PriorityBadge priority={j.priority} />
                       <span className="ml-auto inline-flex items-center gap-0.5 text-xs text-indigo-700 opacity-70 group-hover:opacity-100">
-                        Suivi <ArrowRightIcon className="size-3" />
+                        Track <ArrowRightIcon className="size-3" />
                       </span>
                     </div>
                     <div className="mt-0.5 text-xs text-muted-foreground">
                       {fmtDate(j.date)}
                       {j.slot && ` · ${j.slot}`}
-                      {j.type && ` · ${j.type}`}
+                      {j.type && ` · ${jobTypeLabel(j.type)}`}
                       {j.technician && ` · ${j.technician}`}
-                      {j.equipment_id && ` · équip. ${j.equipment_id}`}
+                      {j.equipment_id && ` · equip. ${j.equipment_id}`}
                     </div>
                     {j.part_expected && (
-                      <div className="text-xs text-orange-800">Pièce attendue : {j.part_expected}</div>
+                      <div className="text-xs text-orange-800">Part expected: {j.part_expected}</div>
                     )}
                     <div className="mt-0.5">
                       <SourceTag source={j.source} />
@@ -201,25 +201,25 @@ function CustomerView({
         </Section>
 
         {/* Contracts */}
-        <Section title="Contrats" count={contracts.length}>
+        <Section title="Contracts" count={contracts.length}>
           {contracts.length === 0 ? (
-            <Empty>Aucun contrat de maintenance.</Empty>
+            <Empty>No maintenance contract.</Empty>
           ) : (
             <ul className="space-y-2">
               {contracts.map((k) => (
                 <li key={k.id} className="text-sm">
                   <div className="flex flex-wrap items-center gap-1.5">
-                    <span className="font-medium">{k.tier || 'Contrat'}</span>
+                    <span className="font-medium">{k.tier || 'Contract'}</span>
                     <span className="font-mono text-xs text-muted-foreground">{k.id}</span>
                     {k.status && (
-                      <span className="inline-flex h-5 items-center rounded bg-slate-100 px-1.5 text-[11px]">{k.status}</span>
+                      <span className="inline-flex h-5 items-center rounded bg-slate-100 px-1.5 text-[11px]">{contractStatusLabel(k.status)}</span>
                     )}
-                    <span className="ml-auto text-xs font-medium">{fmtEur(k.annual_price_ht)} HT/an</span>
+                    <span className="ml-auto text-xs font-medium">{fmtEur(k.annual_price_ht)} excl. VAT/yr</span>
                   </div>
                   <div className="text-xs text-muted-foreground">
-                    du {fmtShortDate(k.start)} au {fmtShortDate(k.end)}
-                    {k.renewal && ` · renouvellement : ${k.renewal}`}
-                    {k.machines != null && k.machines !== '' && ` · machines : ${k.machines}`}
+                    from {fmtShortDate(k.start)} to {fmtShortDate(k.end)}
+                    {k.renewal && ` · renewal: ${renewalLabel(k.renewal)}`}
+                    {k.machines != null && k.machines !== '' && ` · machines: ${k.machines}`}
                   </div>
                   <SourceTag source={k.source} />
                 </li>
@@ -231,34 +231,34 @@ function CustomerView({
 
       {/* Invoices */}
       <Section
-        title="Factures"
+        title="Invoices"
         count={invoices.length}
-        right={<span className="text-[11px] text-muted-foreground">20 plus récentes</span>}
+        right={<span className="text-[11px] text-muted-foreground">20 most recent</span>}
       >
         {inv && (
           <div className="mb-2 flex flex-wrap gap-2 text-xs">
             <Stat
               tone={(inv.unpaid_count ?? 0) > 0 ? 'warn' : 'ok'}
-              label="Impayées"
-              value={`${inv.unpaid_count ?? 0} · ${fmtEur(inv.unpaid_total_ttc ?? 0)} TTC`}
+              label="Unpaid"
+              value={`${inv.unpaid_count ?? 0} · ${fmtEur(inv.unpaid_total_ttc ?? 0)} incl. VAT`}
             />
-            <Stat tone={(inv.overdue_count ?? 0) > 0 ? 'bad' : 'ok'} label="En retard" value={String(inv.overdue_count ?? 0)} />
+            <Stat tone={(inv.overdue_count ?? 0) > 0 ? 'bad' : 'ok'} label="Overdue" value={String(inv.overdue_count ?? 0)} />
           </div>
         )}
         {invoices.length === 0 ? (
-          <Empty>Aucune facture.</Empty>
+          <Empty>No invoices.</Empty>
         ) : (
           <div className="overflow-x-auto">
             <table className="w-full text-xs">
               <thead className="text-left text-muted-foreground">
                 <tr className="border-b">
-                  <th className="py-1 pr-2 font-medium">N°</th>
+                  <th className="py-1 pr-2 font-medium">No.</th>
                   <th className="py-1 pr-2 font-medium">Date</th>
-                  <th className="py-1 pr-2 font-medium">Nature</th>
-                  <th className="py-1 pr-2 text-right font-medium">HT</th>
-                  <th className="py-1 pr-2 text-right font-medium">TTC</th>
-                  <th className="py-1 pr-2 font-medium">Échéance</th>
-                  <th className="py-1 pr-2 font-medium">Statut</th>
+                  <th className="py-1 pr-2 font-medium">Type</th>
+                  <th className="py-1 pr-2 text-right font-medium">Excl. VAT</th>
+                  <th className="py-1 pr-2 text-right font-medium">Incl. VAT</th>
+                  <th className="py-1 pr-2 font-medium">Due</th>
+                  <th className="py-1 pr-2 font-medium">Status</th>
                   <th className="py-1 font-medium">Source</th>
                 </tr>
               </thead>
@@ -272,8 +272,8 @@ function CustomerView({
                     <td className="py-1 pr-2 text-right whitespace-nowrap font-medium">{fmtEur(f.total_ttc)}</td>
                     <td className="py-1 pr-2 whitespace-nowrap">
                       {fmtShortDate(f.due)}
-                      {f.paid_on && <div className="text-muted-foreground">payée le {fmtShortDate(f.paid_on)}</div>}
-                      {!!f.reminders && <div className="text-red-700">{f.reminders} relance{f.reminders > 1 ? 's' : ''}</div>}
+                      {f.paid_on && <div className="text-muted-foreground">paid on {fmtShortDate(f.paid_on)}</div>}
+                      {!!f.reminders && <div className="text-red-700">{f.reminders} reminder{f.reminders > 1 ? 's' : ''}</div>}
                     </td>
                     <td className="py-1 pr-2">
                       <InvoiceStatusBadge status={f.status} />
@@ -291,9 +291,9 @@ function CustomerView({
 
       <div className="grid gap-3 xl:grid-cols-2">
         {/* Calls */}
-        <Section title="Appels récents" count={calls.length}>
+        <Section title="Recent calls" count={calls.length}>
           {calls.length === 0 ? (
-            <Empty>Aucun appel enregistré.</Empty>
+            <Empty>No calls recorded.</Empty>
           ) : (
             <ul className="divide-y">
               {calls.map((call, i) => (
@@ -307,14 +307,14 @@ function CustomerView({
                     <span className="text-xs">{fmtDateTime(call.datetime)}</span>
                     {call.queue && <span className="rounded bg-slate-100 px-1 text-[11px]">{call.queue}</span>}
                     <span className="ml-auto text-[11px] text-muted-foreground">
-                      {call.answered === false ? 'Non décroché' : `Durée ${fmtDuration(call.duration_s)}`}
-                      {call.wait_s != null && ` · attente ${fmtDuration(call.wait_s)}`}
+                      {call.answered === false ? 'Missed' : `Duration ${fmtDuration(call.duration_s)}`}
+                      {call.wait_s != null && ` · wait ${fmtDuration(call.wait_s)}`}
                     </span>
                   </div>
                   {(call.reason || call.agent) && (
                     <div className="text-xs">
                       {call.reason && <span className="font-medium">{call.reason}</span>}
-                      {call.agent && <span className="text-muted-foreground"> · agent : {call.agent}</span>}
+                      {call.agent && <span className="text-muted-foreground"> · agent: {call.agent}</span>}
                     </div>
                   )}
                   {call.note && <p className="text-xs text-muted-foreground">{call.note}</p>}
@@ -326,31 +326,31 @@ function CustomerView({
         </Section>
 
         {/* Emails */}
-        <Section title="E-mails récents" count={emails.length}>
+        <Section title="Recent emails" count={emails.length}>
           {emails.length === 0 ? (
-            <Empty>Aucun e-mail rattaché à ce client.</Empty>
+            <Empty>No emails linked to this customer.</Empty>
           ) : (
             <ul className="divide-y">
               {emails.map((m) => (
                 <li key={m.id} className="py-1.5 text-sm first:pt-0">
                   <div className="flex flex-wrap items-center gap-1.5">
-                    <span className="min-w-0 flex-1 truncate font-medium">{m.subject || '(sans objet)'}</span>
+                    <span className="min-w-0 flex-1 truncate font-medium">{m.subject || '(no subject)'}</span>
                     {m.match && (
                       <span
                         className={cn(
                           'inline-flex h-4 items-center rounded px-1 text-[10px]',
-                          m.match === 'adresse email' ? 'bg-emerald-50 text-emerald-800' : 'bg-violet-50 text-violet-800',
+                          m.match === 'email address' ? 'bg-emerald-50 text-emerald-800' : 'bg-violet-50 text-violet-800',
                         )}
-                        title="Comment cet e-mail a été rattaché au client"
+                        title="How this email was linked to the customer"
                       >
-                        lié par : {m.match}
+                        linked by: {m.match}
                       </span>
                     )}
                   </div>
                   <div className="text-[11px] text-muted-foreground">
                     {fmtDateTime(m.datetime)}
-                    {m.mailbox && <> · boîte <span className="font-medium">{m.mailbox}</span></>}
-                    {m.from && ` · de ${m.from}`}
+                    {m.mailbox && <> · mailbox <span className="font-medium">{m.mailbox}</span></>}
+                    {m.from && ` · from ${m.from}`}
                   </div>
                   {m.snippet && <p className="line-clamp-2 text-xs text-slate-600">{m.snippet}</p>}
                   {m.attachments && m.attachments.length > 0 && (
@@ -392,7 +392,7 @@ function Stat({ label, value, tone }: { label: string; value: string; tone: 'ok'
         tone === 'bad' && 'border-red-200 bg-red-50 text-red-900',
       )}
     >
-      <span className="font-medium">{label} :</span> {value}
+      <span className="font-medium">{label}:</span> {value}
     </div>
   )
 }

@@ -1,9 +1,9 @@
-// French formatting helpers. All tolerate null/undefined/invalid input.
+// English formatting helpers (en-GB). All tolerate null/undefined/invalid input.
 
-const dateFmt = new Intl.DateTimeFormat('fr-FR', { weekday: 'long', day: 'numeric', month: 'short', year: 'numeric' })
-const shortDateFmt = new Intl.DateTimeFormat('fr-FR', { day: 'numeric', month: 'short', year: 'numeric' })
-const timeFmt = new Intl.DateTimeFormat('fr-FR', { hour: '2-digit', minute: '2-digit' })
-const eurFmt = new Intl.NumberFormat('fr-FR', { style: 'currency', currency: 'EUR', minimumFractionDigits: 2 })
+const dateFmt = new Intl.DateTimeFormat('en-GB', { weekday: 'short', day: 'numeric', month: 'short', year: 'numeric' })
+const shortDateFmt = new Intl.DateTimeFormat('en-GB', { day: 'numeric', month: 'short', year: 'numeric' })
+const timeFmt = new Intl.DateTimeFormat('en-GB', { hour: '2-digit', minute: '2-digit' })
+const eurFmt = new Intl.NumberFormat('en-GB', { style: 'currency', currency: 'EUR', minimumFractionDigits: 2 })
 
 function parse(iso: string | null | undefined): { d: Date; hasTime: boolean } | null {
   if (!iso) return null
@@ -13,26 +13,26 @@ function parse(iso: string | null | undefined): { d: Date; hasTime: boolean } | 
   return Number.isNaN(d.getTime()) ? null : { d, hasTime: !!m[4] }
 }
 
-/** "mardi 1 déc. 2026" */
+/** "Tue 1 Dec 2026" (en-GB inserts a comma after the weekday; removed) */
 export function fmtDate(iso: string | null | undefined): string {
   const p = parse(iso)
-  return p ? dateFmt.format(p.d) : iso || '—'
+  return p ? dateFmt.format(p.d).replace(',', '') : iso || '—'
 }
 
-/** "1 déc. 2026" */
+/** "1 Dec 2026" */
 export function fmtShortDate(iso: string | null | undefined): string {
   const p = parse(iso)
   return p ? shortDateFmt.format(p.d) : iso || '—'
 }
 
-/** "mardi 1 déc. 2026 à 09:30" (time only if present) */
+/** "Tue 1 Dec 2026, 09:30" (time only if present) */
 export function fmtDateTime(iso: string | null | undefined): string {
   const p = parse(iso)
   if (!p) return iso || '—'
-  return p.hasTime ? `${dateFmt.format(p.d)} à ${timeFmt.format(p.d)}` : dateFmt.format(p.d)
+  return p.hasTime ? `${fmtDate(iso)}, ${timeFmt.format(p.d)}` : fmtDate(iso)
 }
 
-/** "1 140,00 €" */
+/** "€1,140.00" */
 export function fmtEur(n: number | null | undefined): string {
   return typeof n === 'number' && Number.isFinite(n) ? eurFmt.format(n) : '—'
 }
@@ -57,3 +57,19 @@ export function sourceFile(src: string | null | undefined): string | null {
   const parts = src.split(/[\\/]/)
   return parts[parts.length - 1] || src
 }
+
+// Raw French codes from the data, shown with English labels (the raw value stays in the data).
+const CONTRACT_STATUS: Record<string, string> = {
+  actif: 'active',
+  'échu non renouvelé': 'expired, not renewed',
+  résilié: 'cancelled',
+}
+const RENEWAL: Record<string, string> = { tacite: 'automatic', expresse: 'explicit' }
+const JOB_TYPE: Record<string, string> = {
+  depannage: 'repair',
+  revisite: 'return visit',
+  preventive: 'preventive visit',
+}
+export const contractStatusLabel = (s: string | null | undefined) => (s ? (CONTRACT_STATUS[s] ?? s) : '')
+export const renewalLabel = (s: string | null | undefined) => (s ? (RENEWAL[s] ?? s) : '')
+export const jobTypeLabel = (s: string | null | undefined) => (s ? (JOB_TYPE[s] ?? s) : '')

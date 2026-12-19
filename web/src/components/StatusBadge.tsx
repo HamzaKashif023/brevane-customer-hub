@@ -6,9 +6,9 @@ const JOB_STYLES: Record<string, string> = {
   en_attente_piece: 'bg-orange-100 text-orange-800',
 }
 const JOB_LABELS: Record<string, string> = {
-  planifiee: 'Planifiée',
-  en_cours: 'En cours',
-  en_attente_piece: 'En attente de pièce',
+  planifiee: 'Scheduled',
+  en_cours: 'In progress',
+  en_attente_piece: 'Waiting for part',
 }
 
 export function JobStatusBadge({ status, label }: { status: string | null | undefined; label?: string | null }) {
@@ -25,9 +25,9 @@ export function JobStatusBadge({ status, label }: { status: string | null | unde
 }
 
 const INVOICE_STYLES: Record<string, string> = {
-  'payée': 'bg-emerald-100 text-emerald-800',
-  'impayée': 'bg-amber-100 text-amber-800',
-  'en retard': 'bg-red-100 text-red-800',
+  paid: 'bg-emerald-100 text-emerald-800',
+  unpaid: 'bg-amber-100 text-amber-800',
+  overdue: 'bg-red-100 text-red-800',
 }
 
 export function InvoiceStatusBadge({ status }: { status: string | null | undefined }) {

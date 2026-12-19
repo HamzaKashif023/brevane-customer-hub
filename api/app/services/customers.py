@@ -68,15 +68,15 @@ def detail(store: Store, cid: str) -> dict | None:
     open_jobs = []
     for j in sorted(store.jobs_by_client.get(cid, []), key=lambda j: (j["date_prevue"], j["creneau_prevu"])):
         it = job_item(store, j)
-        open_jobs.append({k: it[k] for k in ("id", "date", "slot", "type", "priority", "status", "status_label_fr",
+        open_jobs.append({k: it[k] for k in ("id", "date", "slot", "type", "priority", "status", "status_label",
                                              "equipment_id", "technician", "part_expected")} | {"source": store.jobs_src})
 
     inv_all = store.invoices_by.get(cid, [])
-    unpaid = [i for i in inv_all if i["status"] != "payée"]
+    unpaid = [i for i in inv_all if i["status"] != "paid"]
     invoices = {
         "unpaid_count": len(unpaid),
         "unpaid_total_ttc": round(float(sum(i["total_ttc"] or 0 for i in unpaid)), 2),
-        "overdue_count": sum(1 for i in inv_all if i["status"] == "en retard"),
+        "overdue_count": sum(1 for i in inv_all if i["status"] == "overdue"),
         "items": [_clean(i, ["id", "date", "nature", "total_ht", "total_ttc", "due", "paid_on", "reminders", "status", "source"])
                   for i in inv_all[:20]],
     }

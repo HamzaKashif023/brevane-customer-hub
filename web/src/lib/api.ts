@@ -7,7 +7,7 @@ export type Branch = 'paris' | 'lyon'
 export type JobStatus = 'planifiee' | 'en_cours' | 'en_attente_piece'
 export type StepKey = 'visit_booked' | 'technician_on_way' | 'part_ordered' | 'part_arrived' | 'job_done'
 export type StepState = 'done' | 'current' | 'upcoming'
-export type InvoiceStatus = 'payée' | 'impayée' | 'en retard'
+export type InvoiceStatus = 'paid' | 'unpaid' | 'overdue'
 
 export type Health = {
   status: string
@@ -67,7 +67,7 @@ export type OpenJob = {
   type: string | null
   priority: string | null
   status: string | null
-  status_label_fr: string | null
+  status_label: string | null
   equipment_id: string | null
   technician: string | null
   part_expected: string | null
@@ -116,7 +116,7 @@ export type Email = {
   subject: string | null
   snippet: string | null
   attachments: string[] | null
-  match: 'adresse email' | 'nom du client' | string | null
+  match: 'email address' | 'customer name' | string | null
   source: string | null
 }
 
@@ -139,12 +139,12 @@ export type Job = {
   customer_name: string | null
   equipment_id: string | null
   type: string | null
-  type_label_fr: string | null
+  type_label: string | null
   priority: string | null
   technician: string | null
   technician_name: string | null
   status: JobStatus | string | null
-  status_label_fr: string | null
+  status_label: string | null
   part_expected: string | null
   origin_visit: string | null
   dispatch_note: string | null
@@ -156,7 +156,7 @@ export type JobFilters = { date?: string; branch?: Branch; status?: JobStatus }
 export type StepMessage = { subject: string | null; email_body: string | null; sms: string | null }
 export type TimelineStep = {
   key: StepKey
-  label_fr: string
+  label: string
   state: StepState
   date: string | null
   evidence: string | null
@@ -179,7 +179,7 @@ export type NotifyResult = {
   detail?: string
 }
 
-export type CallMatch = 'numéro client' | 'numéro démo (remplaçant)' | 'inconnu'
+export type CallMatch = 'customer number' | 'demo stand-in' | 'unknown'
 export type CallEvent = {
   id: number
   at: string | null
@@ -213,7 +213,7 @@ async function req<T>(path: string, init?: RequestInit): Promise<T> {
   try {
     res = await fetch(`${BASE}${path}`, { headers: { 'Content-Type': 'application/json' }, ...init })
   } catch (e) {
-    throw new ApiError(0, `Serveur injoignable (${e instanceof Error ? e.message : String(e)})`)
+    throw new ApiError(0, `Server unreachable (${e instanceof Error ? e.message : String(e)})`)
   }
   const text = await res.text()
   let body: unknown = null
@@ -231,7 +231,7 @@ async function req<T>(path: string, init?: RequestInit): Promise<T> {
         : text || res.statusText
     throw new ApiError(res.status, `${res.status} — ${detail}`)
   }
-  if (body === null) throw new ApiError(res.status, 'Réponse vide ou non-JSON du serveur')
+  if (body === null) throw new ApiError(res.status, 'Empty or non-JSON response from server')
   return body as T
 }
 

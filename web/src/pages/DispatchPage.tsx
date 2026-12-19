@@ -12,7 +12,7 @@ import { fmtDate, fmtShortDate } from '@/lib/format'
 import { cn } from '@/lib/utils'
 
 const DAYS = ['2026-12-01', '2026-12-02', '2026-12-03', '2026-12-04', '2026-12-05']
-const DAY_LABEL = new Intl.DateTimeFormat('fr-FR', { weekday: 'short', day: 'numeric' })
+const DAY_LABEL = new Intl.DateTimeFormat('en-GB', { weekday: 'short', day: 'numeric' })
 const BOARD_SOURCE = 'interventions/interventions_planifiees.csv'
 
 export function DispatchPage({
@@ -57,16 +57,15 @@ export function DispatchPage({
       <div className="flex items-start gap-2 rounded-md border border-sky-200 bg-sky-50 px-3 py-2 text-xs text-sky-900">
         <InfoIcon className="mt-px size-3.5 shrink-0" />
         <span>
-          <strong>Démo :</strong> tous les e-mails partent vers une boîte de démonstration, jamais vers les vrais clients. SMS
-          simulés.
+          <strong>Demo:</strong> every email goes to a demo inbox, never to real customers. SMS are simulated.
         </span>
       </div>
 
       {/* Filters */}
       <div className="flex flex-wrap items-center gap-x-4 gap-y-2 rounded-lg border bg-card px-3 py-2">
-        <FilterGroup label="Jour">
+        <FilterGroup label="Day">
           <Seg active={day === ''} onClick={() => setDay('')}>
-            Tous
+            All
           </Seg>
           {DAYS.map((d) => (
             <Seg key={d} active={day === d} onClick={() => setDay(d)}>
@@ -74,9 +73,9 @@ export function DispatchPage({
             </Seg>
           ))}
         </FilterGroup>
-        <FilterGroup label="Agence">
+        <FilterGroup label="Branch">
           <Seg active={branch === ''} onClick={() => setBranch('')}>
-            Toutes
+            All
           </Seg>
           <Seg active={branch === 'paris'} onClick={() => setBranch('paris')}>
             Paris
@@ -85,20 +84,20 @@ export function DispatchPage({
             Lyon
           </Seg>
         </FilterGroup>
-        <FilterGroup label="Statut">
+        <FilterGroup label="Status">
           <select
             value={status}
             onChange={(e) => setStatus(e.target.value as JobStatus | '')}
             className="h-7 rounded-md border border-input bg-white px-2 text-xs"
-            aria-label="Filtrer par statut"
+            aria-label="Filter by status"
           >
-            <option value="">Tous les statuts</option>
-            <option value="planifiee">Planifiée</option>
-            <option value="en_cours">En cours</option>
-            <option value="en_attente_piece">En attente de pièce</option>
+            <option value="">All statuses</option>
+            <option value="planifiee">Scheduled</option>
+            <option value="en_cours">In progress</option>
+            <option value="en_attente_piece">Waiting for part</option>
           </select>
         </FilterGroup>
-        <Button size="icon-sm" variant="ghost" className="ml-auto" title="Actualiser" onClick={() => setReload((n) => n + 1)}>
+        <Button size="icon-sm" variant="ghost" className="ml-auto" title="Refresh" aria-label="Refresh" onClick={() => setReload((n) => n + 1)}>
           <RefreshCwIcon />
         </Button>
       </div>
@@ -108,7 +107,7 @@ export function DispatchPage({
         <section className="flex min-h-0 flex-col rounded-lg border bg-card lg:max-h-[calc(100vh-13rem)]">
           <header className="flex items-center justify-between gap-2 border-b px-3 py-2">
             <h3 className="text-sm font-semibold">
-              Interventions planifiées
+              Scheduled jobs
               {jobs && <span className="ml-1.5 font-normal text-muted-foreground">({jobs.length})</span>}
             </h3>
             <SourceTag source={BOARD_SOURCE} />
@@ -116,7 +115,7 @@ export function DispatchPage({
           <div className="min-h-0 flex-1 overflow-y-auto">
             {error && (
               <div className="p-3">
-                <ErrorBox>Impossible de charger le planning : {error}</ErrorBox>
+                <ErrorBox>Could not load the schedule: {error}</ErrorBox>
               </div>
             )}
             {!error && !jobs && (
@@ -126,7 +125,7 @@ export function DispatchPage({
                 ))}
               </div>
             )}
-            {jobs && jobs.length === 0 && <Empty>Aucune intervention pour ces filtres.</Empty>}
+            {jobs && jobs.length === 0 && <Empty>No jobs match these filters.</Empty>}
             {sorted.length > 0 && (
               <ul className="divide-y">
                 {sorted.map((j) => (
@@ -150,12 +149,12 @@ export function DispatchPage({
                         </div>
                         <div className="truncate text-[11px] text-muted-foreground">
                           <span className="font-mono">{j.id}</span>
-                          {` · ${j.type_label_fr || j.type || '—'}`}
-                          {` · ${j.technician_name || j.technician || 'technicien non affecté'}`}
+                          {` · ${j.type_label || j.type || '—'}`}
+                          {` · ${j.technician_name || j.technician || 'technician not assigned'}`}
                         </div>
                       </div>
                       <div className="flex flex-col items-end gap-0.5">
-                        <JobStatusBadge status={j.status} label={j.status_label_fr} />
+                        <JobStatusBadge status={j.status} label={j.status_label} />
                         <PriorityBadge priority={j.priority} />
                       </div>
                     </button>
@@ -173,7 +172,7 @@ export function DispatchPage({
           ) : (
             <div className="flex h-64 flex-col items-center justify-center gap-2 rounded-lg border border-dashed text-sm text-muted-foreground">
               <CalendarDaysIcon className="size-6" />
-              Sélectionnez une intervention pour voir son suivi étape par étape.
+              Select a job to see its step-by-step tracking.
             </div>
           )}
         </section>
@@ -197,7 +196,7 @@ function JobTimeline({ jobId, onOpenCustomer }: { jobId: string; onOpenCustomer:
     }
   }, [jobId])
 
-  if (error) return <ErrorBox>Impossible de charger le suivi de {jobId} : {error}</ErrorBox>
+  if (error) return <ErrorBox>Could not load tracking for {jobId}: {error}</ErrorBox>
   if (!data)
     return (
       <div className="space-y-3">
@@ -217,7 +216,7 @@ function JobTimeline({ jobId, onOpenCustomer }: { jobId: string; onOpenCustomer:
       <div className="rounded-lg border bg-card p-3">
         <div className="flex flex-wrap items-center gap-2">
           <span className="font-mono text-sm font-semibold">{job.id}</span>
-          <JobStatusBadge status={job.status} label={job.status_label_fr} />
+          <JobStatusBadge status={job.status} label={job.status_label} />
           <PriorityBadge priority={job.priority} />
           <BranchBadge branch={job.branch ?? customer?.branch} />
           <span className="ml-auto">
@@ -230,7 +229,7 @@ function JobTimeline({ jobId, onOpenCustomer }: { jobId: string; onOpenCustomer:
               type="button"
               onClick={() => onOpenCustomer(customerId)}
               className="inline-flex items-center gap-1 font-medium text-indigo-700 hover:underline"
-              title="Ouvrir la fiche client"
+              title="Open customer file"
             >
               {customer?.name || job.customer_name || customerId}
               <ArrowRightIcon className="size-3" />
@@ -242,8 +241,8 @@ function JobTimeline({ jobId, onOpenCustomer }: { jobId: string; onOpenCustomer:
         </div>
         <div className="mt-0.5 text-xs text-muted-foreground">
           {fmtDate(job.date)}
-          {job.slot && ` · ${job.slot}`} · {job.type_label_fr || job.type || '—'} ·{' '}
-          {job.technician_name || job.technician || 'technicien non affecté'}
+          {job.slot && ` · ${job.slot}`} · {job.type_label || job.type || '—'} ·{' '}
+          {job.technician_name || job.technician || 'technician not assigned'}
         </div>
 
         <div className="mt-2 grid gap-2 text-xs sm:grid-cols-2">
@@ -266,10 +265,10 @@ function JobTimeline({ jobId, onOpenCustomer }: { jobId: string; onOpenCustomer:
               <PackageIcon className="mt-0.5 size-3.5 text-muted-foreground" />
               <div>
                 <div className="font-medium">
-                  {part.label || 'Pièce'} <span className="font-mono font-normal">({part.ref})</span>
+                  {part.label || 'Part'} <span className="font-mono font-normal">({part.ref})</span>
                 </div>
                 <div className="text-muted-foreground">
-                  Stock Paris : {part.stock_paris ?? '—'} · Stock Lyon : {part.stock_lyon ?? '—'}
+                  Paris stock: {part.stock_paris ?? '—'} · Lyon stock: {part.stock_lyon ?? '—'}
                 </div>
               </div>
             </div>
@@ -279,7 +278,7 @@ function JobTimeline({ jobId, onOpenCustomer }: { jobId: string; onOpenCustomer:
         {visit && (
           <div className="mt-2 rounded-md bg-slate-50 px-2 py-1.5 text-xs">
             <div>
-              <span className="font-medium">Visite d’origine {visit.id}</span>
+              <span className="font-medium">Original visit {visit.id}</span>
               <span className="text-muted-foreground">
                 {' '}
                 · {fmtDate(visit.date)}
@@ -292,16 +291,16 @@ function JobTimeline({ jobId, onOpenCustomer }: { jobId: string; onOpenCustomer:
         )}
         {job.dispatch_note && (
           <p className="mt-2 text-xs text-slate-700">
-            <span className="text-muted-foreground">Note dispatch : </span>
-            <span className="italic">« {job.dispatch_note} »</span>
+            <span className="text-muted-foreground">Dispatch note: </span>
+            <span className="italic">“{job.dispatch_note}”</span>
           </p>
         )}
       </div>
 
       <div>
-        <h3 className="mb-2 text-sm font-semibold">Suivi client</h3>
+        <h3 className="mb-2 text-sm font-semibold">Customer updates</h3>
         {steps.length === 0 ? (
-          <Empty>Aucune étape disponible pour cette intervention.</Empty>
+          <Empty>No steps available for this job.</Empty>
         ) : (
           <ol>
             {steps.map((s, i) => (

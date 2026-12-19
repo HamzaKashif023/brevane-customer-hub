@@ -204,9 +204,9 @@ class Store:
         inv["reminders"] = inv["reminders"].fillna(0).astype(int)
         unpaid = inv["paid_on"].eq("")
         overdue = unpaid & inv["due"].ne("") & (inv["due"] < REF_DATE)
-        inv["status"] = "payée"
-        inv.loc[unpaid, "status"] = "impayée"
-        inv.loc[overdue, "status"] = "en retard"
+        inv["status"] = "paid"
+        inv.loc[unpaid, "status"] = "unpaid"
+        inv.loc[overdue, "status"] = "overdue"
         inv = inv.sort_values("date", ascending=False)
         self.invoices_by = records_by(inv, "client_ref")
         self.n_invoices = len(inv)
@@ -253,7 +253,7 @@ class Store:
         for e in rows:
             addrs = {str(e.get("de", "")).lower(), str(e.get("a", "")).lower()}
             ids = [cid for a in addrs for cid in by_email.get(a, [])]
-            match = "adresse email"
+            match = "email address"
             if not ids:
                 toks = norm_text(e.get("objet", "")).split()
                 best = None
@@ -265,10 +265,10 @@ class Store:
                             break
                 if best:
                     ids = by_name[best]
-                    match = "nom du client"
+                    match = "customer name"
             if not ids:
                 continue
-            if match == "adresse email":
+            if match == "email address":
                 n_by_addr += 1
             else:
                 n_by_name += 1

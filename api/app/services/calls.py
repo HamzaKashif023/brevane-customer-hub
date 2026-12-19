@@ -10,9 +10,9 @@ from datetime import datetime, timezone
 from app.services.data import Store
 
 DEFAULT_DEMO_CUSTOMER = "CLI-10820"
-MATCH_CRM = "numéro client"
-MATCH_DEMO = "numéro démo (remplaçant)"
-MATCH_UNKNOWN = "inconnu"
+MATCH_CRM = "customer number"
+MATCH_DEMO = "demo stand-in"
+MATCH_UNKNOWN = "unknown"
 
 
 def normalize_phone(raw: str | None) -> str | None:
@@ -43,7 +43,7 @@ def normalize_phone(raw: str | None) -> str | None:
 def phone_display(e164: str | None) -> str:
     """Mask the middle digits: '+33 6 •• •• 12 34'."""
     if not e164:
-        return "numéro masqué"
+        return "hidden number"
     if e164.startswith("+33") and len(e164) == 12:
         n = e164[3:]
         return f"+33 {n[0]} •• •• {n[5:7]} {n[7:9]}"

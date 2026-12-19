@@ -85,7 +85,7 @@ def customers(q: str = "", limit: int = Query(20, ge=1, le=200)):
 def customer_detail(customer_id: str):
     d = customers_svc.detail(get_store(), customer_id.strip())
     if d is None:
-        raise HTTPException(404, f"Client inconnu : {customer_id}")
+        raise HTTPException(404, f"Unknown customer: {customer_id}")
     return d
 
 
@@ -99,7 +99,7 @@ def jobs(date: str | None = None, branch: Literal["paris", "lyon"] | None = None
 def job_timeline(job_id: str):
     t = timeline_svc.timeline(get_store(), job_id.strip())
     if t is None:
-        raise HTTPException(404, f"Intervention inconnue : {job_id}")
+        raise HTTPException(404, f"Unknown job: {job_id}")
     return t
 
 
@@ -107,15 +107,15 @@ def job_timeline(job_id: str):
 def job_notify(job_id: str, body: NotifyIn):
     t = timeline_svc.timeline(get_store(), job_id.strip())
     if t is None:
-        return JSONResponse({"ok": False, "detail": f"Intervention inconnue : {job_id}"}, status_code=404)
+        return JSONResponse({"ok": False, "detail": f"Unknown job: {job_id}"}, status_code=404)
     step = next((s for s in t["steps"] if s["key"] == body.step), None)
     if step is None:
         keys = [s["key"] for s in t["steps"]]
-        return JSONResponse({"ok": False, "detail": f"Étape « {body.step} » absente de ce dossier (étapes : {keys})"},
+        return JSONResponse({"ok": False, "detail": f"Step \"{body.step}\" is not part of this job (steps: {keys})"},
                             status_code=422)
     if step["state"] == "upcoming":
-        return JSONResponse({"ok": False, "detail": f"Étape « {step['label_fr']} » pas encore atteinte d'après les données : "
-                             "aucune notification envoyée."}, status_code=409)
+        return JSONResponse({"ok": False, "detail": f"Step \"{step['label']}\" has not been reached yet according to the data: "
+                             "no notification sent."}, status_code=409)
     try:
         return notify_svc.send(job_id, step, t["customer"]["name"])
     except notify_svc.NotifyError as e:
@@ -133,7 +133,7 @@ def chat(body: ChatIn):
 def calls_incoming(body: IncomingCallIn, x_brevane_secret: str | None = Header(default=None)):
     expected = os.getenv("N8N_WEBHOOK_SECRET", "")
     if not expected or not hmac.compare_digest((x_brevane_secret or "").encode(), expected.encode()):
-        return JSONResponse({"ok": False, "detail": "Secret X-Brevane-Secret invalide ou non configuré."}, status_code=401)
+        return JSONResponse({"ok": False, "detail": "X-Brevane-Secret is invalid or not configured."}, status_code=401)
     return {"ok": True, "event": CALLS.incoming(body.phone, body.provider or "twilio")}
 
 
@@ -142,7 +142,7 @@ def calls_simulate(body: SimulateCallIn | None = None):
     cid = body.customer_id if body else None
     ev = CALLS.simulate(cid)
     if ev is None:
-        return JSONResponse({"ok": False, "detail": f"Client inconnu : {cid}"}, status_code=404)
+        return JSONResponse({"ok": False, "detail": f"Unknown customer: {cid}"}, status_code=404)
     return {"ok": True, "event": ev}
 
 

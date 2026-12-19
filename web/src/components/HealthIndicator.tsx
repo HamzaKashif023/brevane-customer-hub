@@ -3,15 +3,15 @@ import { api, type Health } from '@/lib/api'
 import { cn } from '@/lib/utils'
 
 const COUNT_LABELS: Record<string, string> = {
-  customers: 'clients',
-  jobs: 'interventions',
-  invoices: 'factures',
-  calls: 'appels',
-  emails: 'e-mails',
-  contracts: 'contrats',
-  equipment: 'équipements',
-  visits: 'visites',
-  parts: 'pièces',
+  customers: 'customers',
+  jobs: 'jobs',
+  invoices: 'invoices',
+  calls: 'calls',
+  emails: 'emails',
+  contracts: 'contracts',
+  equipment: 'equipment',
+  visits: 'visits',
+  parts: 'parts',
 }
 
 export function HealthIndicator() {
@@ -37,12 +37,12 @@ export function HealthIndicator() {
   const counts = health?.counts ? Object.entries(health.counts) : []
   const summary = counts
     .slice(0, 3)
-    .map(([k, v]) => `${v.toLocaleString('fr-FR')} ${COUNT_LABELS[k] ?? k}`)
+    .map(([k, v]) => `${v.toLocaleString('en-GB')} ${COUNT_LABELS[k] ?? k}`)
     .join(' · ')
   const tooltip = error
-    ? `API indisponible : ${error}`
-    : counts.map(([k, v]) => `${COUNT_LABELS[k] ?? k} : ${v.toLocaleString('fr-FR')}`).join('\n') +
-      (health ? `\nn8n configuré : ${health.n8n_configured ? 'oui' : 'non'}` : '')
+    ? `API unavailable: ${error}`
+    : counts.map(([k, v]) => `${COUNT_LABELS[k] ?? k}: ${v.toLocaleString('en-GB')}`).join('\n') +
+      (health ? `\nn8n configured: ${health.n8n_configured ? 'yes' : 'no'}` : '')
 
   return (
     <div title={tooltip} className="flex items-center gap-2 text-xs text-slate-300">
@@ -56,14 +56,14 @@ export function HealthIndicator() {
         )}
       />
       {error ? (
-        <span>API hors ligne</span>
+        <span>API offline</span>
       ) : !health ? (
-        <span>Connexion à l’API…</span>
+        <span>Connecting to API…</span>
       ) : (
         <span>
-          {ok ? 'Données chargées' : 'Données non chargées'}
+          {ok ? 'Data loaded' : 'Data not loaded'}
           {summary && <span className="hidden text-slate-400 md:inline"> — {summary}</span>}
-          {health.n8n_configured === false && <span className="ml-1 text-amber-300">(envoi e-mail non configuré)</span>}
+          {health.n8n_configured === false && <span className="ml-1 text-amber-300">(email sending not configured)</span>}
         </span>
       )}
     </div>

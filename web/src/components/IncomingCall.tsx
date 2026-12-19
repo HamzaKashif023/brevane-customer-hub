@@ -6,7 +6,7 @@ import { Skeleton } from '@/components/ui/skeleton'
 import { BranchBadge } from '@/components/BranchBadge'
 import { JobStatusBadge } from '@/components/StatusBadge'
 import { api, type CallEvent, type CallsDemo, type CustomerDetail } from '@/lib/api'
-import { fmtEur, fmtShortDate } from '@/lib/format'
+import { fmtEur, fmtShortDate, contractStatusLabel } from '@/lib/format'
 import { cn } from '@/lib/utils'
 
 const POLL_MS = 2000
@@ -15,7 +15,7 @@ const MAX_CARDS = 3
 function callTime(at: string | null): string | null {
   if (!at) return null
   const d = new Date(at)
-  return Number.isNaN(d.getTime()) ? null : d.toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit', second: '2-digit' })
+  return Number.isNaN(d.getTime()) ? null : d.toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit', second: '2-digit' })
 }
 
 function goto(hash: string) {
@@ -23,7 +23,7 @@ function goto(hash: string) {
 }
 
 /**
- * Global overlay: polls GET /api/calls/events and shows an "Appel entrant" card for each new event.
+ * Global overlay: polls GET /api/calls/events and shows an "Incoming call" card for each new event.
  * At load it only learns the latest id, so past events never pop on refresh.
  */
 export function IncomingCall() {
@@ -72,7 +72,7 @@ export function IncomingCall() {
 }
 
 function CallCard({ ev, onClose }: { ev: CallEvent; onClose: () => void }) {
-  const unknown = ev.match === 'inconnu' || !ev.customer_id
+  const unknown = ev.match === 'unknown' || !ev.customer_id
   return (
     <div className="pointer-events-auto animate-in fade-in slide-in-from-right-8 duration-300 overflow-hidden rounded-xl border-2 border-emerald-500 bg-white shadow-2xl">
       <div className="flex items-center gap-3 bg-emerald-600 px-3 py-2 text-white">
@@ -83,10 +83,10 @@ function CallCard({ ev, onClose }: { ev: CallEvent; onClose: () => void }) {
           </span>
         </span>
         <div className="min-w-0 flex-1">
-          <div className="text-xs font-semibold tracking-wide uppercase">Appel entrant</div>
-          <div className="truncate font-mono text-base">{ev.phone_display || 'Numéro masqué'}</div>
+          <div className="text-xs font-semibold tracking-wide uppercase">Incoming call</div>
+          <div className="truncate font-mono text-base">{ev.phone_display || 'Hidden number'}</div>
         </div>
-        <button type="button" onClick={onClose} className="rounded p-1 hover:bg-white/20" aria-label="Fermer">
+        <button type="button" onClick={onClose} className="rounded p-1 hover:bg-white/20" aria-label="Close">
           <XIcon className="size-4" />
         </button>
       </div>
@@ -94,22 +94,22 @@ function CallCard({ ev, onClose }: { ev: CallEvent; onClose: () => void }) {
       <div className="space-y-2 p-3">
         <div className="flex flex-wrap items-center gap-1.5 text-[11px]">
           {ev.match && (
-            <span className="rounded bg-slate-100 px-1.5 py-0.5 text-slate-700">Identifié par : {ev.match}</span>
+            <span className="rounded bg-slate-100 px-1.5 py-0.5 text-slate-700">Matched by: {ev.match}</span>
           )}
-          {ev.match === 'numéro démo (remplaçant)' && (
+          {ev.match === 'demo stand-in' && (
             <span className="rounded bg-amber-100 px-1.5 py-0.5 font-medium text-amber-900">
-              Démo : votre numéro est associé à un client fictif
+              Demo: your number is linked to a fictional customer
             </span>
           )}
-          {ev.simulated && <span className="rounded bg-slate-200 px-1.5 py-0.5 font-medium text-slate-700">Appel simulé</span>}
-          {callTime(ev.at) && <span className="ml-auto text-muted-foreground">à {callTime(ev.at)}</span>}
+          {ev.simulated && <span className="rounded bg-slate-200 px-1.5 py-0.5 font-medium text-slate-700">Simulated call</span>}
+          {callTime(ev.at) && <span className="ml-auto text-muted-foreground">at {callTime(ev.at)}</span>}
         </div>
 
         {unknown ? (
           <div className="space-y-2 rounded-md bg-slate-50 p-2 text-sm">
-            <p>Numéro inconnu — créer une fiche ?</p>
+            <p>Unknown number — create a customer file?</p>
             <p className="text-xs text-muted-foreground">
-              Aucun client ne correspond à ce numéro dans Sellsy/Sage (Paris), EBP (Lyon) ni dans l’historique Aircall.
+              No customer matches this number in Sellsy/Sage (Paris), EBP (Lyon) or the Aircall history.
             </p>
           </div>
         ) : (
@@ -121,25 +121,25 @@ function CallCard({ ev, onClose }: { ev: CallEvent; onClose: () => void }) {
             <Button
               size="sm"
               onClick={() => {
-                goto('/clients')
+                goto('/customers')
                 onClose()
               }}
             >
-              <SearchIcon /> Rechercher un client
+              <SearchIcon /> Search customers
             </Button>
           ) : (
             <Button
               size="sm"
               onClick={() => {
-                goto(`/clients/${encodeURIComponent(ev.customer_id!)}`)
+                goto(`/customers/${encodeURIComponent(ev.customer_id!)}`)
                 onClose()
               }}
             >
-              Ouvrir la fiche <ArrowRightIcon />
+              Open customer file <ArrowRightIcon />
             </Button>
           )}
           <Button size="sm" variant="outline" onClick={onClose}>
-            Fermer
+            Close
           </Button>
         </div>
       </div>
@@ -184,7 +184,7 @@ function CallerCard({
     return (
       <div className="space-y-1">
         {header}
-        <p className="text-xs text-red-700">Fiche indisponible : {error}</p>
+        <p className="text-xs text-red-700">Customer file unavailable: {error}</p>
       </div>
     )
   if (!data)
@@ -212,12 +212,12 @@ function CallerCard({
       <div className="text-muted-foreground">
         {contract ? (
           <>
-            Contrat <span className="font-medium text-foreground">{contract.tier || contract.id}</span>
-            {contract.status && ` · ${contract.status}`}
-            {contract.end && ` · jusqu’au ${fmtShortDate(contract.end)}`}
+            Contract <span className="font-medium text-foreground">{contract.tier || contract.id}</span>
+            {contract.status && ` · ${contractStatusLabel(contract.status)}`}
+            {contract.end && ` · until ${fmtShortDate(contract.end)}`}
           </>
         ) : (
-          'Aucun contrat de maintenance'
+          'No maintenance contract'
         )}
       </div>
 
@@ -229,19 +229,19 @@ function CallerCard({
       >
         {unpaid > 0 ? (
           <>
-            <span className="font-medium">{unpaid} facture{unpaid > 1 ? 's' : ''} impayée{unpaid > 1 ? 's' : ''}</span> ·{' '}
-            {fmtEur(inv?.unpaid_total_ttc ?? 0)} TTC
-            {overdue > 0 && <span className="font-semibold"> · {overdue} en retard</span>}
+            <span className="font-medium">{unpaid} unpaid invoice{unpaid > 1 ? 's' : ''}</span> ·{' '}
+            {fmtEur(inv?.unpaid_total_ttc ?? 0)} incl. VAT
+            {overdue > 0 && <span className="font-semibold"> · {overdue} overdue</span>}
           </>
         ) : (
-          'Aucune facture impayée'
+          'No unpaid invoices'
         )}
       </div>
 
       <div>
-        <div className="mb-0.5 font-medium text-muted-foreground">Interventions en cours</div>
+        <div className="mb-0.5 font-medium text-muted-foreground">Open jobs</div>
         {jobs.length === 0 ? (
-          <p className="text-muted-foreground">Aucune</p>
+          <p className="text-muted-foreground">None</p>
         ) : (
           <ul className="space-y-0.5">
             {jobs.map((j) => (
@@ -249,13 +249,13 @@ function CallerCard({
                 <button
                   type="button"
                   onClick={() => {
-                    goto(`/planning/${encodeURIComponent(j.id)}`)
+                    goto(`/schedule/${encodeURIComponent(j.id)}`)
                     onNavigate()
                   }}
                   className="flex w-full items-center gap-1.5 rounded px-1 py-0.5 text-left hover:bg-muted"
                 >
                   <span className="font-mono">{j.id}</span>
-                  <JobStatusBadge status={j.status} label={j.status_label_fr} />
+                  <JobStatusBadge status={j.status} label={j.status_label} />
                   <span className="truncate text-muted-foreground">{fmtShortDate(j.date)}</span>
                   <ArrowRightIcon className="ml-auto size-3 shrink-0 text-indigo-600" />
                 </button>
@@ -267,12 +267,12 @@ function CallerCard({
 
       {emails.length > 0 && (
         <div>
-          <div className="mb-0.5 font-medium text-muted-foreground">Derniers e-mails</div>
+          <div className="mb-0.5 font-medium text-muted-foreground">Recent emails</div>
           <ul className="space-y-0.5">
             {emails.map((m) => (
               <li key={m.id} className="flex items-center gap-1.5">
                 <MailIcon className="size-3 shrink-0 text-muted-foreground" />
-                <span className="truncate">{m.subject || '(sans objet)'}</span>
+                <span className="truncate">{m.subject || '(no subject)'}</span>
                 <span className="ml-auto shrink-0 text-muted-foreground">{fmtShortDate(m.datetime)}</span>
               </li>
             ))}
@@ -282,7 +282,7 @@ function CallerCard({
 
       {calls.length > 0 && (
         <div>
-          <div className="mb-0.5 font-medium text-muted-foreground">Derniers appels</div>
+          <div className="mb-0.5 font-medium text-muted-foreground">Recent calls</div>
           <ul className="space-y-0.5">
             {calls.map((c, i) => (
               <li key={`${c.datetime}-${i}`} className="flex items-center gap-1.5">
@@ -291,7 +291,7 @@ function CallerCard({
                 ) : (
                   <PhoneIncomingIcon className="size-3 shrink-0 text-emerald-600" />
                 )}
-                <span className="truncate">{c.reason || c.queue || 'Appel'}</span>
+                <span className="truncate">{c.reason || c.queue || 'Call'}</span>
                 <span className="ml-auto shrink-0 text-muted-foreground">{fmtShortDate(c.datetime)}</span>
               </li>
             ))}
@@ -305,7 +305,7 @@ function CallerCard({
 /** Button that asks the backend to create a simulated call event; the card then arrives through polling. */
 export function SimulateCallButton({
   customerId,
-  label = 'Simuler un appel entrant',
+  label = 'Simulate incoming call',
   variant = 'header',
 }: {
   customerId?: string
@@ -331,20 +331,20 @@ export function SimulateCallButton({
     setBusy(true)
     try {
       const r = await api.callsSimulate(customerId)
-      if (r.ok) toast.info('Appel simulé créé — la fiche appelant s’affiche dans un instant.')
-      else toast.error(`Simulation refusée : ${r.detail ?? 'réponse inattendue du serveur'}`)
+      if (r.ok) toast.info('Simulated call created — the caller card will appear in a moment.')
+      else toast.error(`Simulation refused: ${r.detail ?? 'unexpected response from the server'}`)
     } catch (e) {
-      toast.error(`Simulation impossible : ${e instanceof Error ? e.message : String(e)}`)
+      toast.error(`Simulation failed: ${e instanceof Error ? e.message : String(e)}`)
     } finally {
       setBusy(false)
     }
   }
 
   const title = customerId
-    ? `Crée un appel simulé (non réel) de ${customerId}`
+    ? `Creates a simulated (not real) call from ${customerId}`
     : demo?.demo_customer_name
-      ? `Crée un appel simulé du client démo : ${demo.demo_customer_name}${demo.demo_customer_id ? ` (${demo.demo_customer_id})` : ''}`
-      : 'Crée un appel simulé (non réel) du client démo'
+      ? `Creates a simulated call from the demo customer: ${demo.demo_customer_name}${demo.demo_customer_id ? ` (${demo.demo_customer_id})` : ''}`
+      : 'Creates a simulated (not real) call from the demo customer'
 
   return (
     <button

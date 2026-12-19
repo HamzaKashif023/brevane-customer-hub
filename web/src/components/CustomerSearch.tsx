@@ -57,20 +57,20 @@ export function CustomerSearch({
           autoFocus
           value={q}
           onChange={(e) => setQ(e.target.value)}
-          placeholder="Nom, n° client, ville, code postal, SIRET, téléphone…"
+          placeholder="Name, customer no., city, postcode, SIRET, phone…"
           className="h-9 bg-white pl-8"
-          aria-label="Rechercher un client"
+          aria-label="Search customers"
         />
       </div>
-      <p className="text-[11px] text-muted-foreground">Recherche dans Paris (Sellsy/Sage) et Lyon (EBP) en même temps.</p>
+      <p className="text-[11px] text-muted-foreground">Searches Paris (Sellsy/Sage) and Lyon (EBP) at the same time.</p>
 
       <div className="min-h-0 flex-1 overflow-y-auto rounded-lg border bg-card">
         {error && (
           <div className="p-2">
-            <ErrorBox>Recherche impossible : {error}</ErrorBox>
+            <ErrorBox>Search failed: {error}</ErrorBox>
           </div>
         )}
-        {!error && debounced.length < 2 && <Empty>Tapez au moins 2 caractères pour rechercher un client.</Empty>}
+        {!error && debounced.length < 2 && <Empty>Type at least 2 characters to search for a customer.</Empty>}
         {!error && loading && results.length === 0 && (
           <div className="space-y-2 p-2">
             {Array.from({ length: 5 }).map((_, i) => (
@@ -78,14 +78,14 @@ export function CustomerSearch({
             ))}
           </div>
         )}
-        {!error && !loading && data && results.length === 0 && <Empty>Aucun client trouvé pour « {debounced} ».</Empty>}
+        {!error && !loading && data && results.length === 0 && <Empty>No customer found for “{debounced}”.</Empty>}
         {results.length > 0 && (
           <>
             <div className="border-b px-3 py-1.5 text-[11px] text-muted-foreground">
               {data && data.total > results.length
-                ? `${results.length} premiers résultats sur ${data.total}`
-                : `${results.length} résultat${results.length > 1 ? 's' : ''}`}
-              {loading && ' · mise à jour…'}
+                ? `First ${results.length} of ${data.total} results`
+                : `${results.length} result${results.length > 1 ? 's' : ''}`}
+              {loading && ' · updating…'}
             </div>
             <ul className="divide-y">
               {results.map((c) => (
@@ -100,8 +100,8 @@ export function CustomerSearch({
                   >
                     <div className="min-w-0 flex-1">
                       <div className="flex items-center gap-1.5">
-                        <span className="truncate text-sm font-medium">{c.name || 'Sans nom'}</span>
-                        {c.active === false && <span className="text-[10px] text-muted-foreground">(inactif)</span>}
+                        <span className="truncate text-sm font-medium">{c.name || 'Unnamed'}</span>
+                        {c.active === false && <span className="text-[10px] text-muted-foreground">(inactive)</span>}
                       </div>
                       <div className="truncate text-xs text-muted-foreground">
                         <span className="font-mono">{c.id}</span>
@@ -114,7 +114,7 @@ export function CustomerSearch({
                       {!!c.open_jobs && (
                         <span className="inline-flex items-center gap-0.5 text-[10px] text-orange-700">
                           <WrenchIcon className="size-2.5" />
-                          {c.open_jobs} en cours
+                          {c.open_jobs} open
                         </span>
                       )}
                     </div>

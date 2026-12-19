@@ -7,15 +7,15 @@ import { CustomerPage } from '@/pages/CustomerPage'
 import { DispatchPage } from '@/pages/DispatchPage'
 import { cn } from '@/lib/utils'
 
-type View = 'clients' | 'planning'
+type View = 'customers' | 'schedule'
 type Route = { view: View; customerId: string | null; jobId: string | null }
 
-// Tiny hash router: #/clients/CLI-10004 or #/planning/PLAN-2026-0008 (survives refresh, back button works).
+// Tiny hash router: #/customers/CLI-10004 or #/schedule/PLAN-2026-0008 (survives refresh, back button works).
 function parseHash(): Route {
   const [, view, id] = window.location.hash.split('/')
   const decoded = id ? decodeURIComponent(id) : null
-  if (view === 'planning') return { view: 'planning', customerId: null, jobId: decoded }
-  return { view: 'clients', customerId: decoded, jobId: null }
+  if (view === 'schedule' || view === 'planning') return { view: 'schedule', customerId: null, jobId: decoded }
+  return { view: 'customers', customerId: decoded, jobId: null }
 }
 
 export default function App() {
@@ -45,14 +45,14 @@ export default function App() {
         <div className="flex items-baseline gap-2">
           <span className="text-base font-semibold tracking-tight">Brévane</span>
           <span className="text-slate-400">·</span>
-          <span className="text-sm text-slate-200">Hub service client</span>
+          <span className="text-sm text-slate-200">Customer Service Hub</span>
         </div>
         <nav className="flex gap-1">
-          <NavTab active={route.view === 'clients'} onClick={() => go('clients', lastCustomer)} icon={<UsersIcon />}>
-            Clients
+          <NavTab active={route.view === 'customers'} onClick={() => go('customers', lastCustomer)} icon={<UsersIcon />}>
+            Customers
           </NavTab>
-          <NavTab active={route.view === 'planning'} onClick={() => go('planning', lastJob)} icon={<CalendarDaysIcon />}>
-            Planning 1–5 déc.
+          <NavTab active={route.view === 'schedule'} onClick={() => go('schedule', lastJob)} icon={<CalendarDaysIcon />}>
+            Schedule 1–5 Dec
           </NavTab>
         </nav>
         <div className="ml-auto flex items-center gap-4">
@@ -62,17 +62,17 @@ export default function App() {
       </header>
 
       <main className="mx-auto w-full max-w-[1500px] flex-1 p-4">
-        {route.view === 'clients' ? (
+        {route.view === 'customers' ? (
           <CustomerPage
             customerId={route.customerId}
-            onSelectCustomer={(id) => go('clients', id)}
-            onOpenJob={(id) => go('planning', id)}
+            onSelectCustomer={(id) => go('customers', id)}
+            onOpenJob={(id) => go('schedule', id)}
           />
         ) : (
           <DispatchPage
             jobId={route.jobId}
-            onSelectJob={(id) => go('planning', id)}
-            onOpenCustomer={(id) => go('clients', id)}
+            onSelectJob={(id) => go('schedule', id)}
+            onOpenCustomer={(id) => go('customers', id)}
           />
         )}
       </main>
