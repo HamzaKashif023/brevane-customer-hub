@@ -370,7 +370,10 @@ def call_transcript(event_id: int):
 
 @app.post("/api/phone/hangup")
 def phone_hangup():
-    return phone_svc.hang_up()
+    out = phone_svc.hang_up()
+    if not out["missed"]:
+        voice_agent.caller_hung_up(get_store(), CALLS.demo_phone())
+    return out
 
 
 @app.get("/api/calls/state")
