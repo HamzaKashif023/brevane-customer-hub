@@ -354,6 +354,11 @@ async def voice_finish(request: Request):
     return Response(await run_in_threadpool(voice_agent.finish, get_store(), form), media_type="text/xml")
 
 
+@app.post("/api/voice/dial-done")
+async def voice_dial_done(request: Request):
+    return Response(voice_agent.dial_done(await _form(request)), media_type="text/xml")
+
+
 @app.get("/api/calls/{event_id}/transcript")
 def call_transcript(event_id: int):
     return {"turns": voice_agent.transcript_for(event_id) or []}

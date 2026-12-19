@@ -89,8 +89,8 @@ def answer(store: Store, form: dict) -> str:
     ev = CALLS.by_sid(sid) or CALLS.latest_ringing(_caller_phone(form))
     if ev and ev["state"] == "answered":
         # A rep pressed Answer: bridge the caller to the hub (the rep's browser).
-        return _xml('<Dial answerOnBridge="true" timeout="15"><Client>hub_rep</Client></Dial>'
-                    + _say("Sorry, we could not connect you. A colleague will call you back within the hour. Goodbye.") + "<Hangup/>")
+        return _xml('<Dial answerOnBridge="true" timeout="15" action="/api/voice/dial-done" method="POST">'
+                    '<Client>hub_rep</Client></Dial>')
     if ev and ev["state"] == "missed":
         return _xml("<Hangup/>")
     cid = ev["customer_id"] if ev else None
@@ -109,6 +109,13 @@ def answer(store: Store, form: dict) -> str:
              f"virtual assistant, and I have your file for {ctx.get('customer_name')} in front of me. How can I help?")
     _log(sid, "Agent", hello)
     return _xml(_gather(hello) + '<Redirect method="POST">/api/voice/turn</Redirect>')
+
+
+def dial_done(form: dict) -> str:
+    """After the bridge to the rep: a normal end just hangs up; a failed bridge apologises."""
+    if (form.get("DialCallStatus") or "") in ("completed", "answered"):
+        return _xml("<Hangup/>")
+    return _xml(_say("Sorry, we could not connect you. A colleague will call you back within the hour. Goodbye.") + "<Hangup/>")
 
 
 def _log(sid: str, who: str, text: str) -> None:
