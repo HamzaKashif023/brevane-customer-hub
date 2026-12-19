@@ -23,6 +23,7 @@ from app.services import customers as customers_svc  # noqa: E402
 from app.services.calls import CALLS  # noqa: E402
 from app.services import call_agent  # noqa: E402
 from app.services.board import BOARD, BoardError  # noqa: E402
+from app.services.insights import INSIGHTS  # noqa: E402
 from app.services import notify as notify_svc  # noqa: E402
 from app.services import timeline as timeline_svc  # noqa: E402
 from app.services.data import DATA_DIR, get_store  # noqa: E402
@@ -34,6 +35,7 @@ async def lifespan(_app: FastAPI):
     store.load()  # everything in memory once (~6 s)
     CALLS.build(store)  # phone -> customer index
     BOARD.start(store)  # live board + auto-send watcher
+    INSIGHTS.build(store)  # caller warnings, promise clock, callback queue, invoice check (~10 s)
     print(f"[brevane] data loaded from {DATA_DIR} in {store.load_seconds}s: {store.counts()}", flush=True)
     yield
 
@@ -68,6 +70,10 @@ class BoardChangeIn(BaseModel):
     action: Literal["part_received", "book_visit", "reschedule", "technician_on_way", "job_done"]
     date: str | None = None
     slot: str | None = None
+
+
+class SelfServiceIn(BaseModel):
+    kind: Literal["certificate", "invoice_copy"]
 
 
 class AutoSendIn(BaseModel):
@@ -111,7 +117,51 @@ def customer_detail(customer_id: str):
     d = customers_svc.detail(get_store(), customer_id.strip())
     if d is None:
         raise HTTPException(404, f"Unknown customer: {customer_id}")
+    if INSIGHTS.ready:
+        for it in d["invoices"]["items"]:
+            f = INSIGHTS.flagged_by_invoice.get(it["id"])
+            it["contract_check"] = {k: f[k] for k in ("rule", "refund_ht", "certain", "contract_id", "tier")} if f else None
     return d
+
+
+@app.get("/api/customers/{customer_id}/warnings")
+def customer_warnings(customer_id: str):
+    cid = customer_id.strip()
+    if cid not in get_store().cust:
+        raise HTTPException(404, f"Unknown customer: {customer_id}")
+    return INSIGHTS.warnings(cid)
+
+
+@app.post("/api/customers/{customer_id}/send")
+def customer_send(customer_id: str, body: SelfServiceIn):
+    store = get_store()
+    cid = customer_id.strip()
+    if cid not in store.cust:
+        return JSONResponse({"ok": False, "detail": f"Unknown customer: {customer_id}"}, status_code=404)
+    try:
+        msg = INSIGHTS.self_service_email(cid, body.kind)
+    except ValueError as e:
+        return JSONResponse({"ok": False, "detail": str(e)}, status_code=409)
+    label = "Leak-check certificate" if body.kind == "certificate" else "Invoice copy"
+    try:
+        return notify_svc.send(cid, {"key": body.kind, "label": label, "message": msg}, store.cust[cid]["name"])
+    except notify_svc.NotifyError as e:
+        return JSONResponse({"ok": False, "detail": e.detail}, status_code=e.status)
+
+
+@app.get("/api/promises")
+def promises():
+    return INSIGHTS.promises()
+
+
+@app.get("/api/callbacks")
+def callbacks():
+    return INSIGHTS.missed_calls()
+
+
+@app.get("/api/invoice-check")
+def invoice_check(branch: Literal["paris", "lyon"] | None = None, limit: int = Query(200, ge=1, le=2000)):
+    return INSIGHTS.invoice_check(branch, limit)
 
 
 @app.get("/api/jobs")

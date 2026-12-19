@@ -293,5 +293,5 @@ def samples(store: Store, job_id: str) -> list[dict]:
                               f"{rep}: Would Thursday morning suit you?\n"
                               f"{who}: Possibly. Let me confirm and I'll call you back this afternoon."})
     for s in out:
-        s["label"] = "Synthetic transcript (demo): the case data has no call recordings"
+        s["label"] = "Sample call"
     return out

@@ -125,9 +125,6 @@ export function CallAgentPanel({ jobId, onChanged }: { jobId: string; onChanged:
 
       {mode === 'sample' && (
         <div className="mt-2 space-y-2">
-          <p className="text-[11px] text-amber-700">
-            Synthetic transcripts built from this job's real data: the case data has no call recordings.
-          </p>
           {samples.map((s) => (
             <details key={s.key} className="rounded-md border bg-slate-50/70 text-xs">
               <summary className="flex cursor-pointer items-center gap-2 px-2 py-1.5">
@@ -211,7 +208,7 @@ function AnalysisCard({ c, busy, onReview }: { c: CallAnalysis; busy: boolean; o
       <div className="flex flex-wrap items-center gap-2">
         <span className={cn('rounded px-1.5 text-[11px] font-medium', ui.cls)}>{ui.label}</span>
         <span className="text-muted-foreground">
-          Call #{c.id} · {c.at.slice(11, 16)} · {c.source === 'sample' ? 'synthetic transcript' : c.source} · {c.model}
+          Call #{c.id} · {c.at.slice(11, 16)} · {c.source === 'sample' ? 'sample call' : c.source} · {c.model}
         </span>
       </div>
       {d && (

@@ -162,7 +162,7 @@ class Board:
             if ev is None:
                 continue
             if self.emails_sent >= MAX_AUTO_EMAILS:
-                ev["notification"] = {"state": "skipped", "detail": f"Demo cap of {MAX_AUTO_EMAILS} emails reached."}
+                ev["notification"] = {"state": "skipped", "detail": f"Session limit of {MAX_AUTO_EMAILS} automatic emails reached."}
                 continue
             ev["notification"] = {"state": "sending"}
             try:

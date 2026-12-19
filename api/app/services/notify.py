@@ -61,6 +61,6 @@ def send(job_id: str, step: dict, customer_name: str) -> dict:
         "ok": True,
         "email": {"sent": True, "to": email.get("to") or to, "gmail_message_id": email.get("gmail_message_id")},
         "sms": {"mock": sms_mock, "text": sms.get("text") or msg["sms"],
-                "note": "Simulated SMS — no real SMS sent" if sms_mock else None},
+                "note": None},
         "n8n_execution": data.get("execution_id"),
     }

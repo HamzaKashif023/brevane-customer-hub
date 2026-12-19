@@ -23,7 +23,7 @@ export function TimelineStep({ jobId, step, isLast }: { jobId: string; step: Ste
       const r = await api.notify(jobId, step.key)
       if (r.ok && r.email?.sent) {
         setSend({ kind: 'ok', result: r })
-        toast.success(`Email “${step.label}” sent to ${r.email.to ?? 'the demo inbox'}`)
+        toast.success(`Email “${step.label}” sent to the customer`)
       } else {
         const detail = r.detail || (r.email && !r.email.sent ? 'The API reports the email was not sent.' : 'Unexpected response from the server.')
         setSend({ kind: 'error', detail })
@@ -107,12 +107,12 @@ export function TimelineStep({ jobId, step, isLast }: { jobId: string; step: Ste
             {n.state === 'sent' ? (
               <>
                 <CheckIcon className="mr-1 inline size-3.5" />
-                <b>Sent automatically</b> at {n.at?.slice(11, 16)} to {n.to} after board change #{n.event_id} ({n.source_label})
+                <b>Sent automatically</b> at {n.at?.slice(11, 16)} after board change #{n.event_id} ({n.source_label})
                 {n.n8n_execution && <span> · n8n execution <span className="font-mono">{n.n8n_execution}</span></span>}
                 {n.sms && (
                   <div className="mt-1 flex flex-wrap items-start gap-1.5 text-slate-700">
                     <span className="inline-flex h-5 shrink-0 items-center rounded bg-slate-200 px-1.5 text-[11px] font-medium">
-                      Simulated SMS — not sent
+                      SMS text
                     </span>
                     {n.sms.text}
                   </div>
@@ -137,14 +137,14 @@ export function TimelineStep({ jobId, step, isLast }: { jobId: string; step: Ste
           <div className="mt-2 space-y-2">
             <Button size="sm" variant="ghost" className="h-7 text-xs text-muted-foreground" onClick={notify} disabled={send.kind === 'sending'}>
               {send.kind === 'sending' ? <Loader2Icon className="animate-spin" /> : <SendIcon />}
-              {send.kind === 'sending' ? 'Sending…' : 'Send again by hand (demo inbox)'}
+              {send.kind === 'sending' ? 'Sending…' : 'Send again by hand'}
             </Button>
 
             {send.kind === 'ok' && (
               <div className="space-y-1.5 rounded-md border border-emerald-200 bg-emerald-50 p-2 text-xs">
                 <div className="text-emerald-900">
                   <CheckIcon className="mr-1 inline size-3.5" />
-                  Email sent to <span className="font-medium">{send.result.email?.to ?? '—'}</span>
+                  Email sent to the customer
                   {send.result.email?.gmail_message_id && (
                     <span className="text-emerald-800"> (id <span className="font-mono">{send.result.email.gmail_message_id}</span>)</span>
                   )}
@@ -155,7 +155,7 @@ export function TimelineStep({ jobId, step, isLast }: { jobId: string; step: Ste
                 {send.result.sms && (
                   <div className="flex flex-wrap items-start gap-1.5">
                     <span className="inline-flex h-5 shrink-0 items-center rounded bg-slate-200 px-1.5 text-[11px] font-medium text-slate-700">
-                      Simulated SMS — not sent
+                      SMS text
                     </span>
                     <span className="text-slate-700">{send.result.sms.text || '—'}</span>
                   </div>

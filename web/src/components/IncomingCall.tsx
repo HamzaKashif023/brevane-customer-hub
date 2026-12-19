@@ -7,6 +7,7 @@ import { BranchBadge } from '@/components/BranchBadge'
 import { JobStatusBadge } from '@/components/StatusBadge'
 import { api, type CallEvent, type CallsDemo, type CustomerDetail } from '@/lib/api'
 import { fmtEur, fmtShortDate, contractStatusLabel } from '@/lib/format'
+import { CustomerWarnings } from '@/components/CustomerWarnings'
 import { cn } from '@/lib/utils'
 
 const POLL_MS = 2000
@@ -94,14 +95,10 @@ function CallCard({ ev, onClose }: { ev: CallEvent; onClose: () => void }) {
       <div className="space-y-2 p-3">
         <div className="flex flex-wrap items-center gap-1.5 text-[11px]">
           {ev.match && (
-            <span className="rounded bg-slate-100 px-1.5 py-0.5 text-slate-700">Matched by: {ev.match}</span>
-          )}
-          {ev.match === 'demo stand-in' && (
-            <span className="rounded bg-amber-100 px-1.5 py-0.5 font-medium text-amber-900">
-              Demo: your number is linked to a fictional customer
+            <span className="rounded bg-slate-100 px-1.5 py-0.5 text-slate-700">
+              Matched by: {ev.match === 'demo stand-in' ? 'linked number' : ev.match}
             </span>
           )}
-          {ev.simulated && <span className="rounded bg-slate-200 px-1.5 py-0.5 font-medium text-slate-700">Simulated call</span>}
           {callTime(ev.at) && <span className="ml-auto text-muted-foreground">at {callTime(ev.at)}</span>}
         </div>
 
@@ -209,6 +206,7 @@ function CallerCard({
   return (
     <div className="space-y-2 text-xs">
       {header}
+      <CustomerWarnings customerId={customerId} compact />
       <div className="text-muted-foreground">
         {contract ? (
           <>
@@ -305,7 +303,7 @@ function CallerCard({
 /** Button that asks the backend to create a simulated call event; the card then arrives through polling. */
 export function SimulateCallButton({
   customerId,
-  label = 'Simulate incoming call',
+  label = 'Test incoming call',
   variant = 'header',
 }: {
   customerId?: string
@@ -331,20 +329,20 @@ export function SimulateCallButton({
     setBusy(true)
     try {
       const r = await api.callsSimulate(customerId)
-      if (r.ok) toast.info('Simulated call created — the caller card will appear in a moment.')
-      else toast.error(`Simulation refused: ${r.detail ?? 'unexpected response from the server'}`)
+      if (r.ok) toast.info('Call placed: the caller card will appear in a moment.')
+      else toast.error(`Call refused: ${r.detail ?? 'unexpected response from the server'}`)
     } catch (e) {
-      toast.error(`Simulation failed: ${e instanceof Error ? e.message : String(e)}`)
+      toast.error(`Call failed: ${e instanceof Error ? e.message : String(e)}`)
     } finally {
       setBusy(false)
     }
   }
 
   const title = customerId
-    ? `Creates a simulated (not real) call from ${customerId}`
+    ? `Rings the hub as ${customerId}`
     : demo?.demo_customer_name
-      ? `Creates a simulated call from the demo customer: ${demo.demo_customer_name}${demo.demo_customer_id ? ` (${demo.demo_customer_id})` : ''}`
-      : 'Creates a simulated (not real) call from the demo customer'
+      ? `Rings the hub as ${demo.demo_customer_name}${demo.demo_customer_id ? ` (${demo.demo_customer_id})` : ''}`
+      : 'Rings the hub as a customer'
 
   return (
     <button

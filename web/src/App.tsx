@@ -1,13 +1,14 @@
 import { useEffect, useState } from 'react'
-import { CalendarDaysIcon, UsersIcon } from 'lucide-react'
+import { CalendarDaysIcon, GaugeIcon, UsersIcon } from 'lucide-react'
 import { Toaster } from '@/components/ui/sonner'
 import { HealthIndicator } from '@/components/HealthIndicator'
 import { IncomingCall, SimulateCallButton } from '@/components/IncomingCall'
 import { CustomerPage } from '@/pages/CustomerPage'
 import { DispatchPage } from '@/pages/DispatchPage'
+import { DeskPage, type DeskTab } from '@/pages/DeskPage'
 import { cn } from '@/lib/utils'
 
-type View = 'customers' | 'schedule'
+type View = 'customers' | 'schedule' | 'desk'
 type Route = { view: View; customerId: string | null; jobId: string | null }
 
 // Tiny hash router: #/customers/CLI-10004 or #/schedule/PLAN-2026-0008 (survives refresh, back button works).
@@ -15,6 +16,7 @@ function parseHash(): Route {
   const [, view, id] = window.location.hash.split('/')
   const decoded = id ? decodeURIComponent(id) : null
   if (view === 'schedule' || view === 'planning') return { view: 'schedule', customerId: null, jobId: decoded }
+  if (view === 'desk') return { view: 'desk', customerId: null, jobId: decoded }
   return { view: 'customers', customerId: decoded, jobId: null }
 }
 
@@ -54,6 +56,9 @@ export default function App() {
           <NavTab active={route.view === 'schedule'} onClick={() => go('schedule', lastJob)} icon={<CalendarDaysIcon />}>
             Schedule 1–5 Dec
           </NavTab>
+          <NavTab active={route.view === 'desk'} onClick={() => go('desk', 'promises')} icon={<GaugeIcon />}>
+            Desk
+          </NavTab>
         </nav>
         <div className="ml-auto flex items-center gap-4">
           <SimulateCallButton />
@@ -67,6 +72,12 @@ export default function App() {
             customerId={route.customerId}
             onSelectCustomer={(id) => go('customers', id)}
             onOpenJob={(id) => go('schedule', id)}
+          />
+        ) : route.view === 'desk' ? (
+          <DeskPage
+            tab={(['promises', 'callbacks', 'invoices'].includes(route.jobId ?? '') ? route.jobId : 'promises') as DeskTab}
+            onTab={(t) => go('desk', t)}
+            onOpenCustomer={(id) => go('customers', id)}
           />
         ) : (
           <DispatchPage

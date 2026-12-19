@@ -20,6 +20,7 @@ import { SourceTag } from '@/components/SourceTag'
 import { InvoiceStatusBadge, JobStatusBadge, PriorityBadge } from '@/components/StatusBadge'
 import { api, type CustomerDetail } from '@/lib/api'
 import { fmtDate, fmtDateTime, fmtDuration, fmtEur, fmtShortDate, contractStatusLabel, renewalLabel, jobTypeLabel } from '@/lib/format'
+import { CustomerWarnings } from '@/components/CustomerWarnings'
 import { cn } from '@/lib/utils'
 
 export function CustomerPage({
@@ -112,7 +113,7 @@ function CustomerView({
           </div>
           <div className="flex flex-col items-end gap-1.5">
             <SourceTag source={c.source} />
-            <SimulateCallButton customerId={c.id} label="Simulate a call from this customer" variant="inline" />
+            <SimulateCallButton customerId={c.id} label="Test a call from this customer" variant="inline" />
           </div>
         </div>
 
@@ -156,6 +157,8 @@ function CustomerView({
           </div>
         )}
       </section>
+
+      <CustomerWarnings customerId={c.id} />
 
       <div className="grid gap-3 xl:grid-cols-2">
         {/* Open jobs */}
@@ -277,6 +280,19 @@ function CustomerView({
                     </td>
                     <td className="py-1 pr-2">
                       <InvoiceStatusBadge status={f.status} />
+                      {f.contract_check && (
+                        <div
+                          className={cn(
+                            'mt-0.5 inline-flex rounded px-1.5 text-[11px] font-medium',
+                            f.contract_check.certain ? 'bg-red-600 text-white' : 'bg-amber-100 text-amber-900',
+                          )}
+                          title={f.contract_check.rule}
+                        >
+                          {f.contract_check.certain
+                            ? `Should be €0 (${f.contract_check.tier}): refund ${fmtEur(f.contract_check.refund_ht)} excl. VAT`
+                            : `Check against ${f.contract_check.tier} contract`}
+                        </div>
+                      )}
                     </td>
                     <td className="py-1">
                       <SourceTag source={f.source} />

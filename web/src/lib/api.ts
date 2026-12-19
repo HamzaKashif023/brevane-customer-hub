@@ -85,6 +85,7 @@ export type Invoice = {
   reminders: number | null
   status: InvoiceStatus | string | null
   source: string | null
+  contract_check?: { rule: string; refund_ht: number; certain: boolean; contract_id: string; tier: string } | null
 }
 
 export type Invoices = {
@@ -264,6 +265,83 @@ export type CallsDemo = {
   twilio_number: string | null
 }
 
+
+export type CustomerWarning = { kind: string; level: 'red' | 'amber' | 'blue'; text: string; source: string; job_id?: string }
+export type CustomerWarningsResult = {
+  warnings: CustomerWarning[]
+  active_contract: { id: string; tier: string; renewal: string } | null
+  actions: {
+    certificate: { machine_id: string; last_check: string } | null
+    invoice_copy: { invoice_id: string; total_ttc: number } | null
+  }
+}
+export type PromiseJob = {
+  visit_id: string
+  customer_id: string
+  customer_name: string | null
+  priority: string
+  tier: string
+  contract_id: string
+  promise: string
+  requested: string
+  deadline: string
+  started: string | null
+  status: string
+  source: string
+}
+export type PromisesResult = {
+  day: string
+  jobs: PromiseJob[]
+  stats: { promise: string; jobs: number; late: number; late_pct: number }[]
+  rules: Record<string, string>
+  source: string
+}
+export type Callback = {
+  phone: string
+  queue: string
+  missed_at: string[]
+  missed_count: number
+  customer_id: string | null
+  customer_name: string | null
+  tier: string | null
+  open_job: string | null
+  score: number
+  what_happened: string
+  sms_mock: string
+  source: string
+}
+export type CallbacksResult = {
+  day: string
+  window: string
+  queues: string[]
+  stats: { calls_in_window: number; missed_calls: number; missed_callers: number; never_got_through: number }
+  queue: Callback[]
+  ranking: string
+}
+export type FlaggedInvoice = {
+  invoice_id: string
+  branch: Branch
+  customer_id: string
+  customer_name: string | null
+  date: string
+  visit_id: string
+  visit_type: string
+  contract_id: string
+  tier: string
+  billed_ht: number
+  refund_ht: number
+  certain: boolean
+  rule: string
+  source: string
+}
+export type InvoiceCheckResult = {
+  summary: Record<string, { refund_invoices: number; refund_ht: number; review_invoices: number; review_billed_ht: number }>
+  total: number
+  items: FlaggedInvoice[]
+  method: string
+  sources: string[]
+}
+
 export class ApiError extends Error {
   status: number
   constructor(status: number, message: string) {
@@ -343,6 +421,12 @@ export const api = {
   approveCall: (id: number) => req<{ ok: boolean; call: CallAnalysis }>(`/calls/agent/${id}/approve`, { method: 'POST' }),
   dismissCall: (id: number) => req<{ ok: boolean; call: CallAnalysis }>(`/calls/agent/${id}/dismiss`, { method: 'POST' }),
   /** multipart upload: do not set Content-Type, the browser adds the boundary */
+  customerWarnings: (id: string) => req<CustomerWarningsResult>(`/customers/${encodeURIComponent(id)}/warnings`),
+  sendSelfService: (id: string, kind: 'certificate' | 'invoice_copy') =>
+    req<NotifyResult>(`/customers/${encodeURIComponent(id)}/send`, { method: 'POST', body: JSON.stringify({ kind }) }),
+  promises: () => req<PromisesResult>('/promises'),
+  callbacks: () => req<CallbacksResult>('/callbacks'),
+  invoiceCheck: (branch?: Branch) => req<InvoiceCheckResult>(`/invoice-check${qs({ branch, limit: 300 })}`),
   transcribe: async (blob: Blob): Promise<{ ok: boolean; text: string; model: string }> => {
     const fd = new FormData()
     fd.append('audio', blob, 'call.webm')

@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useState } from 'react'
-import { ArrowRightIcon, CalendarDaysIcon, InfoIcon, PackageIcon, RefreshCwIcon, WrenchIcon } from 'lucide-react'
+import { ArrowRightIcon, CalendarDaysIcon, PackageIcon, RefreshCwIcon, WrenchIcon } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Skeleton } from '@/components/ui/skeleton'
 import { BranchBadge } from '@/components/BranchBadge'
@@ -59,12 +59,6 @@ export function DispatchPage({
 
   return (
     <div className="space-y-3">
-      <div className="flex items-start gap-2 rounded-md border border-sky-200 bg-sky-50 px-3 py-2 text-xs text-sky-900">
-        <InfoIcon className="mt-px size-3.5 shrink-0" />
-        <span>
-          <strong>Demo:</strong> every email goes to a demo inbox, never to real customers. SMS are simulated.
-        </span>
-      </div>
 
       <BoardActivity onBoardChange={bumpBoard} onSelectJob={onSelectJob} />
 

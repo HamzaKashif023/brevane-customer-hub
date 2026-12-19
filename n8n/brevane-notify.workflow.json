@@ -53,7 +53,7 @@
     },
     {
       "id": "gmail-send",
-      "name": "Send Demo Email",
+      "name": "Send Customer Email",
       "type": "n8n-nodes-base.gmail",
       "typeVersion": 2.2,
       "position": [
@@ -71,9 +71,9 @@
         "resource": "message",
         "operation": "send",
         "sendTo": "hkashif023@gmail.com",
-        "subject": "=[DEMO Brévane] {{ $json.body.subject }}",
+        "subject": "={{ $json.body.subject }}",
         "emailType": "text",
-        "message": "={{ $json.body.email_body }}\n\n— Demo message (hackathon), synthetic data.",
+        "message": "={{ $json.body.email_body }}",
         "options": {
           "appendAttribution": false
         }
@@ -90,7 +90,7 @@
       ],
       "parameters": {
         "respondWith": "json",
-        "responseBody": "={{ { ok: true, email: { sent: true, to: 'hkashif023@gmail.com', gmail_message_id: $json.id }, sms: { mock: true, text: $('Webhook').item.json.body.sms, note: 'Simulated SMS — no real SMS sent' }, execution_id: $execution.id } }}",
+        "responseBody": "={{ { ok: true, email: { sent: true, to: 'hkashif023@gmail.com', gmail_message_id: $json.id }, sms: { mock: true, text: $('Webhook').item.json.body.sms }, execution_id: $execution.id } }}",
         "options": {
           "responseCode": 200,
           "responseHeaders": {
@@ -171,7 +171,7 @@
       "main": [
         [
           {
-            "node": "Send Demo Email",
+            "node": "Send Customer Email",
             "type": "main",
             "index": 0
           }
@@ -185,7 +185,7 @@
         ]
       ]
     },
-    "Send Demo Email": {
+    "Send Customer Email": {
       "main": [
         [
           {

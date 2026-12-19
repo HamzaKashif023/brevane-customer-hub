@@ -47,7 +47,7 @@ export function BoardActivity({
   }
 
   async function reset() {
-    if (!confirm('Undo every board change made in this demo session?')) return
+    if (!confirm('Undo every board change made in this session?')) return
     await api.resetBoard()
     sig.current = ''
     toast.success('Board reset to the 1–5 Dec export.')
@@ -77,7 +77,7 @@ export function BoardActivity({
         <span className="text-muted-foreground">{data.emails_sent} sent this session</span>
         {data.events.length > 0 && (
           <Button size="sm" variant="ghost" className="h-6 text-xs" onClick={reset}>
-            <RotateCcwIcon /> Reset demo
+            <RotateCcwIcon /> Reset board
           </Button>
         )}
       </div>
