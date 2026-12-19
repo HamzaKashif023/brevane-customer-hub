@@ -5,7 +5,7 @@ import { fmtEur, fmtMinutes, fmtShortDate } from '@/lib/format'
 
 type Phase = 'idle' | 'reading' | 'done' | 'error'
 
-const MAX_SIDE = 1600
+const MAX_SIDE = 1400
 
 function loadImage(file: Blob): Promise<HTMLImageElement> {
   return new Promise((resolve, reject) => {
@@ -23,7 +23,7 @@ function loadImage(file: Blob): Promise<HTMLImageElement> {
   })
 }
 
-/** Phone photos are 5-12 MB: shrink to 1600 px on the long side, JPEG 0.85, before sending. */
+/** Phone photos are 5-12 MB: shrink to 1400 px on the long side, JPEG 0.8, before sending. */
 async function downscale(file: File): Promise<Blob> {
   try {
     const img = await loadImage(file)
@@ -36,7 +36,7 @@ async function downscale(file: File): Promise<Blob> {
     const ctx = canvas.getContext('2d')
     if (!ctx) return file
     ctx.drawImage(img, 0, 0, w, h)
-    const blob = await new Promise<Blob | null>((resolve) => canvas.toBlob(resolve, 'image/jpeg', 0.85))
+    const blob = await new Promise<Blob | null>((resolve) => canvas.toBlob(resolve, 'image/jpeg', 0.8))
     return blob ?? file
   } catch {
     // A format the browser cannot draw (e.g. HEIC on some phones): send the original, the server decides.

@@ -23,6 +23,7 @@ from app.services.data import Store, nn, norm_text, read_csv
 from app.services.insights import INSIGHTS, RATE, _labour_cost
 
 VISION_MODEL = os.getenv("VISION_MODEL") or os.getenv("OPENAI_MODEL") or "gpt-6.3-astra"
+FAST_VISION_MODEL = os.getenv("FAST_VISION_MODEL") or "gpt-5.4-mini"  # first pass; the big model re-reads unclear sheets
 MAX_BYTES = 12_000_000
 MAX_SHEETS = 30
 VAT_RATE = 0.20
@@ -101,12 +102,11 @@ def _fix_deep(v):
     return _fix_text(v)
 
 
-def _read_photo(data: bytes, ctype: str) -> dict:
+def _read_with(model: str, url: str) -> dict:
     from openai import OpenAI
 
-    url = f"data:{ctype};base64,{base64.b64encode(data).decode()}"
     resp = OpenAI().responses.create(
-        model=VISION_MODEL,
+        model=model,
         instructions=INSTRUCTIONS,
         input=[{"role": "user", "content": [
             {"type": "input_text", "text": "Read this job sheet and return the fields."},
@@ -115,6 +115,21 @@ def _read_photo(data: bytes, ctype: str) -> dict:
         text={"format": {"type": "json_schema", "name": "job_sheet", "schema": SCHEMA, "strict": True}},
     )
     return _clean_extracted(_fix_deep(json.loads(resp.output_text)))
+
+
+def _read_photo(data: bytes, ctype: str) -> tuple[dict, str]:
+    """Fast model first (about half the time). If it is unsure or misses the basics, the big model reads it again."""
+    url = f"data:{ctype};base64,{base64.b64encode(data).decode()}"
+    if FAST_VISION_MODEL and FAST_VISION_MODEL != VISION_MODEL:
+        try:
+            ex = _read_with(FAST_VISION_MODEL, url)
+            clear = ((ex.get("confidence") or 0) >= 0.85 and (ex.get("customer_ref") or ex.get("customer_name"))
+                     and ex.get("date") and (ex.get("minutes") or (ex.get("arrival") and ex.get("departure"))))
+            if clear:
+                return ex, FAST_VISION_MODEL
+        except Exception:
+            pass
+    return _read_with(VISION_MODEL, url), VISION_MODEL
 
 
 def _hhmm(v) -> str | None:
@@ -444,7 +459,7 @@ class JobSheets:
             s["detail"] = "OPENAI_API_KEY is not set. The photo was stored but not read."
         else:
             try:
-                s["extracted"] = _read_photo(data, kind)
+                s["extracted"], s["model"] = _read_photo(data, kind)
             except Exception as e:  # honest failure, no invented reading
                 s["detail"] = f"Reading the photo failed ({type(e).__name__}). {e}. The photo was stored, nothing was priced."
         if s["extracted"] is not None:
