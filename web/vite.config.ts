@@ -12,6 +12,7 @@ export default defineConfig({
   server: {
     port: 5173,
     // Frontend calls /api/... ; Vite forwards to FastAPI so there are no CORS headaches.
-    proxy: { '/api': 'http://127.0.0.1:8000' },
+    // Dev only: the production build is served by FastAPI on the same origin.
+    proxy: { '/api': `http://127.0.0.1:${process.env.API_PORT ?? 8000}` },
   },
 })
