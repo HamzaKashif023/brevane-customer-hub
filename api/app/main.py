@@ -1,4 +1,5 @@
 """FastAPI entry point: HTTP routes only. Logic lives in app/services/*, AI integrations in ai.py."""
+import hmac
 import os
 from contextlib import asynccontextmanager
 from pathlib import Path
@@ -12,13 +13,14 @@ for _k in ("ANTHROPIC_API_KEY", "OPENAI_API_KEY"):
     if not os.environ.get(_k, "").strip():
         os.environ.pop(_k, None)
 
-from fastapi import FastAPI, HTTPException, Query  # noqa: E402
+from fastapi import FastAPI, Header, HTTPException, Query  # noqa: E402
 from fastapi.middleware.cors import CORSMiddleware  # noqa: E402
 from fastapi.responses import JSONResponse  # noqa: E402
 from pydantic import BaseModel  # noqa: E402
 
 from app import ai  # noqa: E402
 from app.services import customers as customers_svc  # noqa: E402
+from app.services.calls import CALLS  # noqa: E402
 from app.services import notify as notify_svc  # noqa: E402
 from app.services import timeline as timeline_svc  # noqa: E402
 from app.services.data import DATA_DIR, get_store  # noqa: E402
@@ -28,6 +30,7 @@ from app.services.data import DATA_DIR, get_store  # noqa: E402
 async def lifespan(_app: FastAPI):
     store = get_store()
     store.load()  # everything in memory once (~6 s)
+    CALLS.build(store)  # phone -> customer index
     print(f"[brevane] data loaded from {DATA_DIR} in {store.load_seconds}s: {store.counts()}", flush=True)
     yield
 
@@ -45,6 +48,17 @@ class ChatIn(BaseModel):
 
 class NotifyIn(BaseModel):
     step: str
+
+
+class IncomingCallIn(BaseModel):
+    phone: str | None = None
+    called: str | None = None
+    call_sid: str | None = None
+    provider: str | None = "twilio"
+
+
+class SimulateCallIn(BaseModel):
+    customer_id: str | None = None
 
 
 @app.get("/api/health")
@@ -112,6 +126,34 @@ def job_notify(job_id: str, body: NotifyIn):
 def chat(body: ChatIn):
     fn = ai.ask_claude if body.provider == "anthropic" else ai.ask_openai
     return fn(body.prompt, body.system)
+
+
+# ---------------------------------------------------------------- live incoming-call card
+@app.post("/api/calls/incoming")
+def calls_incoming(body: IncomingCallIn, x_brevane_secret: str | None = Header(default=None)):
+    expected = os.getenv("N8N_WEBHOOK_SECRET", "")
+    if not expected or not hmac.compare_digest((x_brevane_secret or "").encode(), expected.encode()):
+        return JSONResponse({"ok": False, "detail": "Secret X-Brevane-Secret invalide ou non configuré."}, status_code=401)
+    return {"ok": True, "event": CALLS.incoming(body.phone, body.provider or "twilio")}
+
+
+@app.post("/api/calls/simulate")
+def calls_simulate(body: SimulateCallIn | None = None):
+    cid = body.customer_id if body else None
+    ev = CALLS.simulate(cid)
+    if ev is None:
+        return JSONResponse({"ok": False, "detail": f"Client inconnu : {cid}"}, status_code=404)
+    return {"ok": True, "event": ev}
+
+
+@app.get("/api/calls/events")
+def calls_events(after: int = 0):
+    return {"events": CALLS.list(after)}
+
+
+@app.get("/api/calls/demo")
+def calls_demo():
+    return CALLS.demo_info()
 
 
 # Production: serve the built React app from the same origin (must stay LAST: catch-all route).

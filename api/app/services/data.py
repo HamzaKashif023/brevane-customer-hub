@@ -223,6 +223,10 @@ class Store:
         })
         df = df.sort_values("datetime", ascending=False)
         self.calls_by = records_by(df[df["client_ref"] != ""], "client_ref")
+        # (caller number, customer) pairs, newest first -> used by services/calls.py phone index
+        df["phone_raw"] = a["numero_appelant"]
+        known = df[(df["client_ref"] != "") & (df["phone_raw"] != "")]
+        self.call_phone_pairs = list(zip(known["phone_raw"], known["client_ref"]))
         self.n_calls = len(df)
 
     # ---------- emails (linked by exact Paris email address, else customer name in subject)
