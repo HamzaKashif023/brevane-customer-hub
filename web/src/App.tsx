@@ -6,6 +6,8 @@ import { IncomingCall, SimulateCallButton } from '@/components/IncomingCall'
 import { CustomerPage } from '@/pages/CustomerPage'
 import { DispatchPage } from '@/pages/DispatchPage'
 import { DeskPage, type DeskTab } from '@/pages/DeskPage'
+import { PhonePage } from '@/pages/PhonePage'
+import { PhoneQrButton } from '@/components/PhoneQr'
 import { cn } from '@/lib/utils'
 
 type View = 'customers' | 'schedule' | 'desk'
@@ -41,6 +43,9 @@ export default function App() {
     window.location.hash = `/${view}${id ? '/' + encodeURIComponent(id) : ''}`
   }
 
+  // Phone screen for the linked mobile: no hub chrome, no caller-card overlay.
+  if (window.location.hash.startsWith('#/call')) return <PhonePage />
+
   return (
     <div className="flex min-h-screen flex-col bg-slate-50">
       <header className="sticky top-0 z-20 flex h-12 items-center gap-4 bg-slate-900 px-4 text-white">
@@ -61,6 +66,7 @@ export default function App() {
           </NavTab>
         </nav>
         <div className="ml-auto flex items-center gap-4">
+          <PhoneQrButton />
           <SimulateCallButton />
           <HealthIndicator />
         </div>

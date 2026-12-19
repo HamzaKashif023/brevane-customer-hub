@@ -342,6 +342,15 @@ export type InvoiceCheckResult = {
   sources: string[]
 }
 
+export type PhoneConfig = {
+  caller_display: string | null
+  customer_id: string | null
+  customer_name: string | null
+  phone_configured: boolean
+  voice_enabled: boolean
+  line_name: string
+}
+
 export class ApiError extends Error {
   status: number
   constructor(status: number, message: string) {
@@ -402,6 +411,9 @@ export const api = {
       body: JSON.stringify(customerId ? { customer_id: customerId } : {}),
     }),
   callsDemo: () => req<CallsDemo>('/calls/demo'),
+  phoneConfig: () => req<PhoneConfig>('/phone/config'),
+  phoneVoiceToken: () => req<{ token: string; identity: string; expires_in: number }>('/phone/voice-token'),
+  phoneDial: () => req<{ ok: boolean; via: string; event: CallEvent | null }>('/phone/dial', { method: 'POST' }),
   changeJob: (id: string, action: BoardAction, date?: string, slot?: string) =>
     req<{ ok: boolean; event: BoardEvent }>(`/jobs/${encodeURIComponent(id)}/change`, {
       method: 'POST',

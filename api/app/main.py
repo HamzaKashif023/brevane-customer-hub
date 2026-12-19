@@ -25,6 +25,7 @@ from app.services import call_agent  # noqa: E402
 from app.services.board import BOARD, BoardError  # noqa: E402
 from app.services.insights import INSIGHTS  # noqa: E402
 from app.services import notify as notify_svc  # noqa: E402
+from app.services import phone as phone_svc  # noqa: E402
 from app.services import timeline as timeline_svc  # noqa: E402
 from app.services.data import DATA_DIR, get_store  # noqa: E402
 
@@ -309,6 +310,28 @@ def calls_events(after: int = 0):
 @app.get("/api/calls/demo")
 def calls_demo():
     return CALLS.demo_info()
+
+
+# ---------------------------------------------------------------- phone page (#/call)
+@app.get("/api/phone/config")
+def phone_config():
+    return phone_svc.config()
+
+
+@app.get("/api/phone/voice-token")
+def phone_voice_token():
+    try:
+        return phone_svc.voice_token()
+    except phone_svc.PhoneError as e:
+        return JSONResponse({"ok": False, "detail": e.detail}, status_code=e.status)
+
+
+@app.post("/api/phone/dial")
+def phone_dial():
+    try:
+        return phone_svc.dial()
+    except phone_svc.PhoneError as e:
+        return JSONResponse({"ok": False, "detail": e.detail}, status_code=e.status)
 
 
 # Production: serve the built React app from the same origin (must stay LAST: catch-all route).
