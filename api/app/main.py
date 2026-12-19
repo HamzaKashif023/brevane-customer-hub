@@ -31,6 +31,7 @@ from fastapi import Request  # noqa: E402
 from fastapi.responses import Response  # noqa: E402
 from app.services import timeline as timeline_svc  # noqa: E402
 from app.services.data import DATA_DIR, get_store  # noqa: E402
+from app.services import jobsheets as jobsheets_svc  # noqa: E402
 
 
 @asynccontextmanager
@@ -233,6 +234,7 @@ def board_reset():
     BOARD.reset()
     call_agent.LOG.reset()
     CALLS.reset()
+    jobsheets_svc.reset()
     return {"ok": True}
 
 
@@ -405,6 +407,70 @@ def phone_dial():
         return phone_svc.dial()
     except phone_svc.PhoneError as e:
         return JSONResponse({"ok": False, "detail": e.detail}, status_code=e.status)
+
+
+# ---------------------------------------------------------------- paper job sheets (photo -> draft invoice)
+class SheetCustomerIn(BaseModel):
+    customer_id: str
+
+
+def _sheet_err(e: jobsheets_svc.SheetError):
+    return JSONResponse({"ok": False, "detail": e.detail}, status_code=e.status)
+
+
+@app.post("/api/jobsheets")
+async def jobsheets_create(photo: UploadFile = File(...)):
+    data = await photo.read()
+    try:
+        return {"ok": True, "sheet": jobsheets_svc.SHEETS.create(get_store(), data, photo.content_type, photo.filename)}
+    except jobsheets_svc.SheetError as e:
+        return _sheet_err(e)
+
+
+@app.get("/api/jobsheets")
+def jobsheets_list():
+    return {"sheets": jobsheets_svc.SHEETS.list()}
+
+
+@app.get("/api/jobsheets/{sheet_id}")
+def jobsheets_get(sheet_id: int):
+    try:
+        return jobsheets_svc.SHEETS.get(sheet_id)
+    except jobsheets_svc.SheetError as e:
+        return _sheet_err(e)
+
+
+@app.get("/api/jobsheets/{sheet_id}/photo")
+def jobsheets_photo(sheet_id: int):
+    try:
+        data, ctype = jobsheets_svc.SHEETS.photo(sheet_id)
+    except jobsheets_svc.SheetError as e:
+        return _sheet_err(e)
+    return Response(content=data, media_type=ctype, headers={"Cache-Control": "private, max-age=3600"})
+
+
+@app.post("/api/jobsheets/{sheet_id}/approve")
+def jobsheets_approve(sheet_id: int):
+    try:
+        return {"ok": True, "sheet": jobsheets_svc.SHEETS.approve(sheet_id)}
+    except jobsheets_svc.SheetError as e:
+        return _sheet_err(e)
+
+
+@app.post("/api/jobsheets/{sheet_id}/reject")
+def jobsheets_reject(sheet_id: int):
+    try:
+        return {"ok": True, "sheet": jobsheets_svc.SHEETS.reject(sheet_id)}
+    except jobsheets_svc.SheetError as e:
+        return _sheet_err(e)
+
+
+@app.post("/api/jobsheets/{sheet_id}/customer")
+def jobsheets_customer(sheet_id: int, body: SheetCustomerIn):
+    try:
+        return {"ok": True, "sheet": jobsheets_svc.SHEETS.set_customer(get_store(), sheet_id, body.customer_id)}
+    except jobsheets_svc.SheetError as e:
+        return _sheet_err(e)
 
 
 # Production: serve the built React app from the same origin (must stay LAST: catch-all route).

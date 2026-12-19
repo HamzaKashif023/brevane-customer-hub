@@ -7,6 +7,7 @@ import { CustomerPage } from '@/pages/CustomerPage'
 import { DispatchPage } from '@/pages/DispatchPage'
 import { DeskPage, type DeskTab } from '@/pages/DeskPage'
 import { PhonePage } from '@/pages/PhonePage'
+import { SheetPage } from '@/pages/SheetPage'
 import { PhoneQrButton } from '@/components/PhoneQr'
 import { cn } from '@/lib/utils'
 
@@ -45,6 +46,8 @@ export default function App() {
 
   // Phone screen for the linked mobile: no hub chrome, no caller-card overlay.
   if (window.location.hash.startsWith('#/call')) return <PhonePage />
+  // Job-sheet scanner for the technician's mobile.
+  if (window.location.hash.startsWith('#/sheet')) return <SheetPage />
 
   return (
     <div className="flex min-h-screen flex-col bg-slate-50">
@@ -81,7 +84,7 @@ export default function App() {
           />
         ) : route.view === 'desk' ? (
           <DeskPage
-            tab={(['promises', 'callbacks', 'invoices'].includes(route.jobId ?? '') ? route.jobId : 'promises') as DeskTab}
+            tab={(['promises', 'callbacks', 'invoices', 'sheets'].includes(route.jobId ?? '') ? route.jobId : 'promises') as DeskTab}
             onTab={(t) => go('desk', t)}
             onOpenCustomer={(id) => go('customers', id)}
           />

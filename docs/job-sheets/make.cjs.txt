@@ -1,0 +1,147 @@
+const { chromium } = require('../node_modules/playwright-core');
+const fs = require('fs'), path = require('path');
+const OUT = 'C:/hackathon/docs/job-sheets';
+const HERE = __dirname;
+
+// deterministic pseudo-random for hand jitter
+let seed = 7;
+const rnd = () => { seed = (seed * 16807) % 2147483647; return seed / 2147483647; };
+const hw = (t, o = {}) => {
+  if (!t) return '';
+  const rot = (rnd() * 3 - 1.6).toFixed(2), dx = (rnd() * 8 - 2).toFixed(1), dy = (rnd() * 5 - 2.5).toFixed(1);
+  const fs_ = (o.size || 19) + Math.round(rnd() * 2 - 1);
+  return `<span class="hw" style="transform:translate(${dx}px,${dy}px) rotate(${rot}deg);font-size:${fs_}px">${t}</span>`;
+};
+const sig = (kind) => kind === 1
+  ? `<svg viewBox="0 0 220 70" class="sig"><path d="M8 48 C 20 10, 34 8, 30 40 S 44 62, 56 30 S 62 14, 70 44 C 76 58, 90 20, 98 36 S 112 52, 124 30 C 132 18, 140 46, 152 40 S 180 22, 210 30 M 20 58 C 70 50, 130 54, 196 46" /></svg>`
+  : kind === 2
+  ? `<svg viewBox="0 0 220 70" class="sig"><path d="M12 40 C 14 12, 40 10, 36 34 C 32 56, 14 54, 30 36 S 66 14, 72 40 S 84 50, 92 28 S 104 22, 108 44 C 116 30, 128 26, 134 42 S 160 50, 204 18 M 60 56 L 170 50" /></svg>`
+  : `<svg viewBox="0 0 220 70" class="sig"><path d="M16 30 C 30 8, 50 12, 44 36 S 20 60, 48 50 S 80 18, 92 40 S 110 56, 122 34 S 150 20, 168 44 S 190 40, 206 34" /></svg>`;
+
+function form(d) {
+  const f = d || {};
+  const b = !d; // blank
+  const parts = (f.parts || []).concat([{}, {}, {}, {}]).slice(0, 4);
+  const lines = (arr, n) => { const a = (arr || []).slice(); while (a.length < n) a.push(''); return a.map(l => `<div class="line">${hw(l)}</div>`).join(''); };
+  const chk = (on) => `<span class="box">${on ? '<svg viewBox="0 0 20 20"><path d="M2 3 L17 18 M17 2 L3 17"/></svg>' : ''}</span>`;
+  return `
+<div class="page${b ? ' blank' : ''}">
+  <div class="head">
+    <div class="logo"><div class="mark">B</div><div><div class="brand">BRÉVANE</div><div class="sub">FROID &amp; CUISINE</div><div class="tag">Froid commercial · Cuisine professionnelle · Dépannage &amp; maintenance</div></div></div>
+    <div class="agence"><b>Agence de Lyon</b><br>Vénissieux (69)<br>Agence Île-de-France : Gennevilliers (92)</div>
+  </div>
+  <div class="title"><span>BON D'INTERVENTION</span>
+    <div class="num"><label>N° bon</label><div class="fld">${hw(f.bon, { size: 21 })}</div></div>
+    <div class="num"><label>Date</label><div class="fld">${hw(f.date, { size: 18 })}</div></div>
+  </div>
+
+  <div class="grid2">
+    <div class="cell w2"><label>Client</label><div class="fld">${hw(f.client, { size: 21 })}</div></div>
+    <div class="cell"><label>Code client</label><div class="fld">${hw(f.code, { size: 21 })}</div></div>
+  </div>
+  <div class="cell"><label>Adresse</label><div class="fld">${hw(f.adresse)}</div></div>
+  <div class="grid2">
+    <div class="cell w2"><label>Équipement</label><div class="fld">${hw(f.equip)}</div></div>
+    <div class="cell"><label>N° série</label><div class="fld">${hw(f.serie)}</div></div>
+  </div>
+  <div class="grid3">
+    <div class="cell w2"><label>Type d'intervention</label><div class="checks">
+      ${chk(f.type === 'dep')} Dépannage &nbsp; ${chk(f.type === 'prev')} Entretien préventif &nbsp; ${chk(f.type === 'inst')} Installation &nbsp; ${chk(f.type === 'ctrl')} Contrôle étanchéité</div></div>
+    <div class="cell"><label>Heure d'arrivée</label><div class="fld big">${hw(f.arr, { size: 23 })}</div></div>
+    <div class="cell"><label>Heure de départ</label><div class="fld big">${hw(f.dep, { size: 23 })}</div></div>
+  </div>
+  <div class="cell"><label>Technicien</label><div class="fld">${hw(f.tech)}</div></div>
+
+  <div class="cell tall"><label>Panne signalée / Travaux effectués</label>${lines(f.travaux, 4)}</div>
+
+  <div class="cell nop"><label class="pad">Pièces utilisées</label>
+    <table><thead><tr><th style="width:26%">Référence</th><th>Désignation</th><th style="width:10%">Qté</th></tr></thead>
+    <tbody>${parts.map(p => `<tr><td>${hw(p.ref, { size: 18 })}</td><td>${hw(p.des, { size: 18 })}</td><td class="c">${hw(p.qte, { size: 20 })}</td></tr>`).join('')}</tbody></table>
+  </div>
+
+  <div class="cell tall"><label>Observations</label>${lines(f.obs, 3)}</div>
+
+  <div class="grid2 sigs">
+    <div class="cell half"><label>Signature technicien</label><div class="signame">${hw(f.techShort, { size: 15 })}</div>${b ? '' : sig(f.sigT)}</div>
+    <div class="cell half"><label>Signature client <i>(nom + signature)</i></label><div class="signame">${hw(f.clientSign, { size: 15 })}</div>${b ? '' : sig(3)}</div>
+  </div>
+  <div class="foot">Brévane Froid &amp; Cuisine SAS — Exemplaire agence (blanc) · Exemplaire client (jaune) — Le client reconnaît la réalisation des travaux décrits ci-dessus. Tarifs et conditions : voir grille tarifaire et conditions générales en vigueur.</div>
+</div>`;
+}
+
+const css = `
+@page { size: A4; margin: 0 }
+* { box-sizing: border-box }
+html, body { margin: 0; padding: 0 }
+body { font-family: "Segoe UI", Arial, sans-serif; color: #1b1f24; background: #fff; -webkit-print-color-adjust: exact; print-color-adjust: exact }
+.page { width: 794px; height: 1122px; padding: 34px 40px 22px; background: #fffefb; position: relative; overflow: hidden }
+
+.page.blank { background: #fff }
+.head { display: flex; justify-content: space-between; align-items: flex-end; border-bottom: 3px solid #0b4f7a; padding-bottom: 10px }
+.logo { display: flex; gap: 12px; align-items: center }
+.mark { width: 54px; height: 54px; border-radius: 10px; background: #0b4f7a; color: #fff; font: 800 38px Georgia, serif; display: flex; align-items: center; justify-content: center }
+.brand { font: 800 30px/1 "Segoe UI", Arial; letter-spacing: 3px; color: #0b4f7a }
+.sub { font: 600 15px/1.3 "Segoe UI", Arial; letter-spacing: 4px; color: #d9622b }
+.tag { font-size: 10px; color: #55606b; margin-top: 2px }
+.agence { font-size: 10.5px; text-align: right; color: #39424c; line-height: 1.4 }
+.title { display: flex; align-items: stretch; gap: 10px; margin: 12px 0 10px }
+.title > span { flex: 1; font: 800 22px "Segoe UI", Arial; letter-spacing: 2px; color: #0b4f7a; align-self: center }
+.num { border: 1.5px solid #39424c; border-radius: 4px; padding: 3px 8px; width: 188px; height: 54px }
+label { display: block; font: 700 9.5px "Segoe UI", Arial; text-transform: uppercase; letter-spacing: .8px; color: #4a5560 }
+label i { text-transform: none; font-weight: 400 }
+.cell { border: 1.5px solid #39424c; border-radius: 4px; padding: 4px 8px; margin-bottom: 7px; min-height: 52px }
+.cell.nop { padding: 4px 0 0 } .pad { padding: 0 8px 3px }
+.grid2 { display: grid; grid-template-columns: 2fr 1fr; gap: 7px }
+.grid3 { display: grid; grid-template-columns: 2.6fr 1fr 1fr; gap: 7px }
+.grid2.sigs { grid-template-columns: 1fr 1fr }
+.fld { height: 30px; white-space: nowrap }
+.checks { font-size: 11.5px; padding-top: 8px; white-space: nowrap }
+.box { display: inline-block; width: 15px; height: 15px; border: 1.5px solid #39424c; vertical-align: -3px; margin-right: 3px; position: relative }
+.box svg { position: absolute; left: -4px; top: -5px; width: 23px; height: 23px; overflow: visible }
+.box path, .sig path { fill: none; stroke: #1f3fa8; stroke-width: 2.2; stroke-linecap: round; stroke-linejoin: round }
+.line { height: 33px; border-bottom: 1px dotted #9aa3ad; white-space: nowrap }
+.tall { padding-bottom: 9px }
+table { width: 100%; border-collapse: collapse }
+th { font: 700 9.5px "Segoe UI", Arial; text-transform: uppercase; letter-spacing: .6px; background: #e9eef2; border-top: 1.5px solid #39424c; border-bottom: 1px solid #39424c; padding: 3px 8px; text-align: left; color: #39424c }
+td { height: 33px; border-bottom: 1px solid #9aa3ad; padding: 0 8px; white-space: nowrap } tr:last-child td { border-bottom: 0 }
+td + td, th + th { border-left: 1px solid #9aa3ad } td.c { text-align: center }
+.half { height: 118px; position: relative }
+.signame { height: 20px }
+.sig { position: absolute; left: 70px; bottom: 6px; width: 210px; height: 70px; transform: rotate(-4deg) } .sig path { stroke-width: 1.8 }
+.foot { font-size: 8.5px; color: #66717c; text-align: center; margin-top: 2px }
+.hw { display: inline-block; font-family: "Ink Free", "Segoe Print", "Bradley Hand ITC", "Segoe Script", "Lucida Handwriting", cursive; font-weight: 600; color: #1f3fa8; line-height: 30px; transform-origin: left center; letter-spacing: .3px }
+/* phone-photo variant */
+body.photo { width: 794px; height: 1122px; overflow: hidden; background: #6b4a2e;
+  background-image: repeating-linear-gradient(92deg, rgba(0,0,0,.10) 0 2px, rgba(255,255,255,.03) 2px 9px, rgba(0,0,0,.05) 9px 14px), linear-gradient(100deg, #7a5433, #5a3b22 60%, #6e4b2c); }
+body.photo .stage { width: 794px; height: 1122px; perspective: 2200px; display: flex; align-items: center; justify-content: center }
+body.photo .shot { width: 794px; height: 1123px; transform: rotate(-2.6deg) rotateX(7deg) rotateY(-4deg) scale(.86); box-shadow: 14px 22px 38px rgba(0,0,0,.55), 0 0 3px rgba(0,0,0,.4); background: #fbf8f0; flex: none; backface-visibility: hidden }
+body.photo .light { position: fixed; inset: 0; pointer-events: none; background: radial-gradient(ellipse at 28% 22%, rgba(255,244,214,.20), rgba(255,255,255,0) 45%), linear-gradient(135deg, rgba(0,0,0,0) 45%, rgba(0,0,0,.22) 100%) }
+`;
+const doc = (inner, cls = '') => `<!doctype html><html lang="fr"><head><meta charset="utf-8"><title>Bon d'intervention</title><style>${css}</style></head><body class="${cls}">${inner}</body></html>`;
+
+const A = { bon: 'LY26-6101', date: 'Lun. 30/11/2026', client: 'BAO FACTORY Lyon 2e', code: '411LY0128', adresse: '16 avenue Foch, 69002 Lyon', equip: 'Vitrine réfrigérée Kalda KAL-VR867 (salle)', serie: 'KA23991545', type: 'dep', arr: '09h10', dep: '10h25', tech: 'Hélène Dumas (HDU)',
+  travaux: ['Vitrine ne tient plus la T° (+11°C), évap pris en glace.', 'Ventilo évaporateur HS → remplacé. Dégivrage manuel.', 'Thermostat déréglé / ne coupe plus → remplacé.', 'Essais OK, T° redescendue à +3°C au départ.'],
+  parts: [{ ref: 'VEVAP-KAL-107', des: 'Ventilateur évaporateur EC Kalda', qte: '1' }, { ref: 'THERM-UNI-121', des: 'Thermostat mécanique universel', qte: '1' }],
+  obs: ['Condenseur encrassé, nettoyé. À revoir à la', 'prochaine visite préventive. RAS sinon.'], techShort: 'H. Dumas', clientSign: 'M. Tran, gérant', sigT: 1 };
+const B = { bon: 'LY26-6114', date: 'Mer. 02/12/2026', client: 'Le Comptoir Lyonnais Lyon 6e', code: '411LY0194', adresse: '154 rue Pasteur, 69006 Lyon', equip: 'Armoire réfrigérée Polarys POL-AR363 (cuisine)', serie: 'PO16276220', type: 'dep', arr: '14h05', dep: '15h50', tech: 'Sophie Leclercq (SLE)',
+  travaux: ['Armoire trop chaude (+9°C), compresseur tourne non-stop.', 'Ventilo condenseur bloqué → remplacé.', 'Joint de porte déchiré côté charnière → remplacé.', 'Nettoyage condenseur. Essais OK, +4°C.'],
+  parts: [{ ref: 'VCOND-POL-121', des: 'Ventilateur condenseur Polarys', qte: '1' }, { ref: 'JOINT-UNI-142', des: 'Joint de porte magnétique', qte: '1' }],
+  obs: ['Pas de contrat. Client demande un devis', "contrat d'entretien (2 équipements)."], techShort: 'S. Leclercq', clientSign: 'Mme Perrin', sigT: 2 };
+
+(async () => {
+  const files = { 'sheet-confort.html': doc(form(A)), 'sheet-no-contract.html': doc(form(B)), 'blank.html': doc(form(null)) };
+  files['sheet-confort-photo.html'] = doc(`<div class="stage"><img class="shot" src="file:///C:/hackathon/docs/job-sheets/sheet-confort.png"></div><div class="light"></div>`, 'photo');
+  for (const [n, h] of Object.entries(files)) fs.writeFileSync(path.join(HERE, n), h, 'utf8');
+  const browser = await chromium.launch({ executablePath: 'C:/Program Files/Google/Chrome/Application/chrome.exe', headless: true });
+  const ctx = await browser.newContext({ viewport: { width: 794, height: 1123 }, deviceScaleFactor: 1240 / 794 });
+  const page = await ctx.newPage();
+  for (const n of ['sheet-confort', 'sheet-no-contract', 'sheet-confort-photo']) {
+    await page.goto('file:///' + path.join(HERE, n + '.html').replace(/\\/g, '/'));
+    await page.evaluate(() => document.fonts.ready);
+    await page.screenshot({ path: `${OUT}/${n}.png`, clip: { x: 0, y: 0, width: 794, height: 1123 } });
+  }
+  await page.goto('file:///' + path.join(HERE, 'blank.html').replace(/\\/g, '/'));
+  await page.pdf({ path: `${OUT}/blank-job-sheet.pdf`, format: 'A4', printBackground: true, margin: { top: 0, right: 0, bottom: 0, left: 0 } });
+  await browser.close();
+  console.log('done');
+})().catch(e => { console.error(e); process.exit(1); });

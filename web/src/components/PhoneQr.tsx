@@ -1,24 +1,51 @@
 import { useEffect, useState } from 'react'
 import QRCode from 'qrcode'
-import { QrCodeIcon, XIcon } from 'lucide-react'
+import { PhoneIcon, QrCodeIcon, ScanLineIcon, XIcon } from 'lucide-react'
+import { cn } from '@/lib/utils'
 
-/** Header button: shows a QR code that opens the phone screen (#/call) on a mobile. */
+type Target = 'call' | 'sheet'
+
+const TARGETS: Record<Target, { label: string; hash: string; hint: string }> = {
+  call: {
+    label: 'Call the hub',
+    hash: '#/call',
+    hint: 'Scan with the linked mobile, tap the green button, and the caller card opens here.',
+  },
+  sheet: {
+    label: 'Scan a job sheet',
+    hash: '#/sheet',
+    hint: 'Scan, photograph a signed job sheet, and the draft invoice appears under Desk → Job sheets.',
+  },
+}
+
+/** Header button: QR codes that open the phone screens (#/call and #/sheet) on a mobile. */
 export function PhoneQrButton() {
   const [open, setOpen] = useState(false)
-  const [img, setImg] = useState<string | null>(null)
-  const url = `${window.location.origin}${window.location.pathname}#/call`
+  const [target, setTarget] = useState<Target>('call')
+  const [imgs, setImgs] = useState<Partial<Record<Target, string>>>({})
+  const base = `${window.location.origin}${window.location.pathname}`
+  const url = `${base}${TARGETS[target].hash}`
+  const img = imgs[target]
 
   useEffect(() => {
     if (!open || img) return
-    QRCode.toDataURL(url, { width: 240, margin: 1 }).then(setImg).catch(() => setImg(null))
-  }, [open, img, url])
+    let alive = true
+    QRCode.toDataURL(url, { width: 240, margin: 1 })
+      .then((d) => {
+        if (alive) setImgs((m) => ({ ...m, [target]: d }))
+      })
+      .catch(() => undefined)
+    return () => {
+      alive = false
+    }
+  }, [open, img, url, target])
 
   return (
     <div className="relative">
       <button
         type="button"
         onClick={() => setOpen((o) => !o)}
-        title="Open the phone screen on your mobile"
+        title="Open a phone screen on your mobile"
         className="inline-flex h-8 items-center gap-1.5 rounded-md px-2.5 text-sm text-slate-300 hover:bg-white/10 hover:text-white [&_svg]:size-4"
       >
         <QrCodeIcon />
@@ -27,15 +54,35 @@ export function PhoneQrButton() {
       {open ? (
         <div className="absolute right-0 top-10 z-50 w-72 rounded-lg border bg-white p-4 text-slate-900 shadow-xl">
           <div className="mb-2 flex items-center justify-between">
-            <span className="text-sm font-semibold">Call the hub from your phone</span>
+            <span className="text-sm font-semibold">Open on your phone</span>
             <button type="button" onClick={() => setOpen(false)} aria-label="Close" className="text-slate-500 hover:text-slate-900">
               <XIcon className="size-4" />
             </button>
           </div>
-          {img ? <img src={img} alt="QR code for the phone screen" className="mx-auto size-60" /> : <div className="mx-auto size-60 animate-pulse rounded bg-slate-100" />}
-          <p className="mt-2 text-xs text-slate-600">
-            Scan with the linked mobile, tap the green button, and the caller card opens here.
-          </p>
+          <div className="mb-3 grid grid-cols-2 gap-1 rounded-md bg-slate-100 p-1" role="tablist">
+            {(Object.keys(TARGETS) as Target[]).map((t) => (
+              <button
+                key={t}
+                type="button"
+                role="tab"
+                aria-selected={target === t}
+                onClick={() => setTarget(t)}
+                className={cn(
+                  'inline-flex h-7 items-center justify-center gap-1 rounded text-xs font-medium [&_svg]:size-3.5',
+                  target === t ? 'bg-slate-900 text-white' : 'text-slate-700 hover:bg-white',
+                )}
+              >
+                {t === 'call' ? <PhoneIcon /> : <ScanLineIcon />}
+                {TARGETS[t].label}
+              </button>
+            ))}
+          </div>
+          {img ? (
+            <img src={img} alt={`QR code: ${TARGETS[target].label}`} className="mx-auto size-60" />
+          ) : (
+            <div className="mx-auto size-60 animate-pulse rounded bg-slate-100" />
+          )}
+          <p className="mt-2 text-xs text-slate-600">{TARGETS[target].hint}</p>
           <p className="mt-1 break-all text-[11px] text-slate-400">{url}</p>
         </div>
       ) : null}

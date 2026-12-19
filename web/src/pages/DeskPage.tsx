@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { toast } from 'sonner'
-import { CheckIcon, ClockIcon, PauseIcon, PhoneMissedIcon, PlayIcon, ReceiptIcon } from 'lucide-react'
+import { CheckIcon, ClockIcon, PauseIcon, PhoneMissedIcon, PlayIcon, ReceiptIcon, ScanLineIcon } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Skeleton } from '@/components/ui/skeleton'
 import { BranchBadge } from '@/components/BranchBadge'
@@ -17,8 +17,9 @@ import {
 } from '@/lib/api'
 import { fmtEur } from '@/lib/format'
 import { cn } from '@/lib/utils'
+import { JobSheets } from '@/pages/DeskSheets'
 
-export type DeskTab = 'promises' | 'callbacks' | 'invoices'
+export type DeskTab = 'promises' | 'callbacks' | 'invoices' | 'sheets'
 
 export function DeskPage({
   tab,
@@ -33,6 +34,7 @@ export function DeskPage({
     ['promises', 'Service promise clock', ClockIcon],
     ['callbacks', 'Missed-call callbacks', PhoneMissedIcon],
     ['invoices', 'Invoice vs contract check', ReceiptIcon],
+    ['sheets', 'Job sheets → invoices', ScanLineIcon],
   ]
   return (
     <div className="space-y-3">
@@ -55,6 +57,7 @@ export function DeskPage({
       {tab === 'promises' && <Promises onOpenCustomer={onOpenCustomer} />}
       {tab === 'callbacks' && <Callbacks onOpenCustomer={onOpenCustomer} />}
       {tab === 'invoices' && <InvoiceCheck onOpenCustomer={onOpenCustomer} />}
+      {tab === 'sheets' && <JobSheets onOpenCustomer={onOpenCustomer} />}
     </div>
   )
 }

@@ -361,6 +361,65 @@ export type PhoneConfig = {
   line_name: string
 }
 
+export type SheetStatus = 'draft' | 'approved' | 'rejected' | 'error'
+export type SheetExtracted = {
+  customer_name: string | null
+  customer_ref: string | null
+  site_address: string | null
+  city: string | null
+  date: string | null
+  technician: string | null
+  equipment: string | null
+  visit_type: string | null
+  arrival: string | null
+  departure: string | null
+  minutes: number | null
+  work_done: string | null
+  parts: { label: string; ref: string | null; qty: number }[]
+  signed_by_customer: boolean
+  confidence: number
+}
+export type SheetInvoiceLine = {
+  label: string
+  qty: number
+  unit: string
+  unit_price: number
+  amount: number
+  covered: boolean
+  billed: number
+  note: string | null
+}
+export type SheetInvoice = {
+  number: string | null
+  branch: Branch
+  lines: SheetInvoiceLine[]
+  total_ht: number
+  vat: number
+  total_ttc: number
+  covered_ht: number
+  rule_summary: string
+}
+export type Sheet = {
+  id: number
+  at: string
+  status: SheetStatus
+  detail: string | null
+  photo_url: string
+  model: string
+  extracted: SheetExtracted | null
+  match: {
+    customer_id: string | null
+    customer_name: string | null
+    branch: Branch | null
+    how: string
+    candidates: { id: string; name: string; city: string | null }[]
+  }
+  contract: { id: string; tier: string } | null
+  invoice: SheetInvoice | null
+  warnings: string[]
+  approved_at: string | null
+}
+
 export class ApiError extends Error {
   status: number
   constructor(status: number, message: string) {
@@ -394,6 +453,13 @@ async function req<T>(path: string, init?: RequestInit): Promise<T> {
   }
   if (body === null) throw new ApiError(res.status, 'Empty or non-JSON response from server')
   return body as T
+}
+
+/** Absolute URL for a server path such as "/api/jobsheets/3/photo" (same origin logic as BASE). */
+export function apiUrl(path: string): string {
+  if (/^(https?:|data:|blob:)/.test(path)) return path
+  const origin = BASE.slice(0, -'/api'.length)
+  return `${origin}${path.startsWith('/') ? '' : '/'}${path}`
 }
 
 function qs(params: Record<string, string | number | undefined>): string {
@@ -455,6 +521,32 @@ export const api = {
   promises: () => req<PromisesResult>('/promises'),
   callbacks: () => req<CallbacksResult>('/callbacks'),
   invoiceCheck: (branch?: Branch) => req<InvoiceCheckResult>(`/invoice-check${qs({ branch, limit: 300 })}`),
+  jobsheets: () => req<{ sheets: Sheet[] }>('/jobsheets'),
+  jobsheet: (id: number) => req<Sheet>(`/jobsheets/${id}`),
+  jobsheetApprove: (id: number) => req<{ ok: boolean; sheet: Sheet }>(`/jobsheets/${id}/approve`, { method: 'POST' }),
+  jobsheetReject: (id: number) => req<{ ok: boolean; sheet: Sheet }>(`/jobsheets/${id}/reject`, { method: 'POST' }),
+  jobsheetSetCustomer: (id: number, customerId: string) =>
+    req<{ ok: boolean; sheet: Sheet }>(`/jobsheets/${id}/customer`, {
+      method: 'POST',
+      body: JSON.stringify({ customer_id: customerId }),
+    }),
+  /** multipart upload of the photographed job sheet; the AI reading can take 10-25 s */
+  jobsheetUpload: async (file: Blob): Promise<Sheet> => {
+    const fd = new FormData()
+    fd.append('photo', file, 'jobsheet.jpg')
+    let res: Response
+    try {
+      res = await fetch(`${BASE}/jobsheets`, { method: 'POST', body: fd })
+    } catch (e) {
+      throw new ApiError(0, `Server unreachable (${e instanceof Error ? e.message : String(e)})`)
+    }
+    const body = await res.json().catch(() => null)
+    if (!res.ok || !body?.ok || !body.sheet) {
+      const d = body?.detail
+      throw new ApiError(res.status, (typeof d === 'string' ? d : d ? JSON.stringify(d) : '') || `The sheet could not be read (${res.status})`)
+    }
+    return body.sheet as Sheet
+  },
   transcribe: async (blob: Blob): Promise<{ ok: boolean; text: string; model: string }> => {
     const fd = new FormData()
     fd.append('audio', blob, 'call.webm')

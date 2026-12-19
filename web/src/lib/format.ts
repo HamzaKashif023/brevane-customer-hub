@@ -73,3 +73,11 @@ const JOB_TYPE: Record<string, string> = {
 export const contractStatusLabel = (s: string | null | undefined) => (s ? (CONTRACT_STATUS[s] ?? s) : '')
 export const renewalLabel = (s: string | null | undefined) => (s ? (RENEWAL[s] ?? s) : '')
 export const jobTypeLabel = (s: string | null | undefined) => (s ? (JOB_TYPE[s] ?? s) : '')
+
+/** Minutes on site: 95 -> "1 h 35 min" */
+export function fmtMinutes(minutes: number | null | undefined): string | null {
+  if (typeof minutes !== 'number' || !Number.isFinite(minutes)) return null
+  const h = Math.floor(minutes / 60)
+  const m = Math.round(minutes % 60)
+  return h ? `${h} h ${String(m).padStart(2, '0')} min` : `${m} min`
+}
