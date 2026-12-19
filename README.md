@@ -1,14 +1,14 @@
 # A New Brévane: customer service hub
 
-> **One-line pitch:** A layer on top of Brévane's existing tools (Sellsy, Sage, EBP, Aircall, shared inboxes) that answers "when is my technician coming?" before the customer has to call: one merged Paris + Lyon customer view, a job timeline built only from real records, and French status messages sent automatically through n8n.
+> **One-line pitch:** A layer on top of Brévane's existing tools (Sellsy, Sage, EBP, Aircall, shared inboxes) that answers "when is my technician coming?" before the customer has to call: one merged Paris + Lyon customer view, a job timeline built only from real records, and status messages sent automatically through n8n.
 
 | Field | Details |
 |---|---|
-| **Team** | Solo: Hamza Kashif Naqvi |
-| **Builder** | Hamza Kashif Naqvi |
+| **Team Name** | A New Brévane |
+| **Members** | Hamza Kashif Naqvi (solo) |
 | **Live Frontend / App URL (1-Click Testable)** | **https://brevane-customer-hub.onrender.com** |
 | **Demo Link** | **TBD** |
-| **AI Agent Orchestration Chart** | Section 5 below and [docs/AI_FLOWCHART.md](docs/AI_FLOWCHART.md) |
+| **AI Workflow Flowchart** | Just below. Product AI flows in section 5 and [docs/AI_FLOWCHART.md](docs/AI_FLOWCHART.md) |
 | **Source** | https://github.com/HamzaKashif023/brevane-customer-hub |
 
 Presentation: TBD
@@ -17,6 +17,12 @@ Presentation: TBD
 > **Safety:** the dataset is synthetic. The app never contacts any phone number or email from it: every email goes to a single test inbox (forced server-side **and** hard-coded in the n8n workflow), and SMS are **displayed, not sent**. See "What is real, what is stood in" below.
 
 **What it is.** Brévane is a (synthetic) refrigeration and commercial-kitchen repair company with a Paris and a Lyon branch that run on different tools. This hub sits on top of their exports and gives a customer service rep one screen: the merged customer file, the job timeline, automatic status emails, an AI agent that reads calls and answers the phone when no rep is free, a reader that turns a photo of a paper job sheet into a draft invoice, and a desk view with the service promise clock, the callback queue and an invoice vs contract check. FastAPI backend, React frontend, three n8n workflows, deployed as one Docker container on Render.
+
+## How this was built with AI
+
+![How A New Brévane was built with AI](docs/ai-build-flowchart.png)
+
+One builder directed two AI workers. A chat coordinator (Claude in the Claude Duet app) ran research threads in parallel and passed build requests on. A lead coding agent (Claude Code, on Claude Opus 5.5 and later Claude Fable 5.2) explored the raw French exports, designed the layer, wrote and tested the code, and deployed it, starting parallel sub-agents for wide features. The builder made the decisions and tested on a real phone.
 
 ---
 
