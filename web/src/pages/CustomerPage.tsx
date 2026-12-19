@@ -41,9 +41,14 @@ export function CustomerPage({
         {customerId ? (
           <CustomerView key={customerId} id={customerId} onSelectCustomer={onSelectCustomer} onOpenJob={onOpenJob} />
         ) : (
-          <div className="flex h-64 flex-col items-center justify-center gap-2 rounded-lg border border-dashed text-sm text-muted-foreground">
-            <UsersIcon className="size-6" />
-            Search for a customer, then select them to see their full file.
+          <div className="flex h-64 flex-col items-center justify-center gap-3 rounded-xl border border-dashed border-slate-300 bg-white/60 text-center">
+            <span className="flex size-10 items-center justify-center rounded-full bg-slate-100 text-slate-500">
+              <UsersIcon className="size-5" />
+            </span>
+            <div>
+              <p className="text-sm font-semibold text-slate-900">No customer selected</p>
+              <p className="mt-0.5 text-sm text-slate-500">Search for a customer, then select them to see their full file.</p>
+            </div>
           </div>
         )}
       </div>
@@ -74,7 +79,13 @@ function CustomerView({
     }
   }, [id])
 
-  if (error) return <ErrorBox>Could not load customer file {id}: {error}</ErrorBox>
+  if (error)
+    return (
+      <ErrorBox>
+        <div className="font-medium">Could not load customer file {id}</div>
+        <div className="text-xs">{error}</div>
+      </ErrorBox>
+    )
   if (!data) return <CustomerSkeleton />
 
   const c = data.customer
@@ -85,53 +96,69 @@ function CustomerView({
   const invoices = inv?.items ?? []
   const calls = data.calls ?? []
   const emails = data.emails ?? []
+  const address = [c.address, [c.postal_code, c.city].filter(Boolean).join(' ')].filter(Boolean).join(', ')
 
   return (
-    <div className="space-y-3">
+    <div className="space-y-4">
       {/* Header */}
-      <section className="rounded-lg border bg-card p-4">
+      <section className="rounded-xl border border-slate-200 bg-white p-4 shadow-xs">
         <div className="flex flex-wrap items-start justify-between gap-3">
-          <div className="min-w-0">
-            <div className="flex flex-wrap items-center gap-2">
-              <h2 className="text-lg font-semibold">{c.name || 'Unnamed customer'}</h2>
-              <BranchBadge branch={c.branch} />
-              <span
-                className={cn(
-                  'inline-flex h-5 items-center rounded px-1.5 text-[11px] font-medium',
-                  c.active === false ? 'bg-slate-200 text-slate-700' : 'bg-emerald-100 text-emerald-800',
-                )}
-              >
-                {c.active === false ? 'Inactive' : c.active === true ? 'Active' : 'Status unknown'}
-              </span>
-            </div>
-            <div className="mt-0.5 flex flex-wrap items-center gap-x-2 text-xs text-muted-foreground">
-              <span className="font-mono">{c.id}</span>
-              {c.group && <span>· Group {c.group}</span>}
-              {c.segment && <span>· {c.segment}</span>}
-              {c.created && <span>· customer since {fmtShortDate(c.created)}</span>}
+          <div className="flex min-w-0 items-center gap-3">
+            <span
+              aria-hidden
+              className="flex size-12 shrink-0 items-center justify-center rounded-full bg-indigo-50 text-base font-semibold text-indigo-700"
+            >
+              {initials(c.name)}
+            </span>
+            <div className="min-w-0">
+              <div className="flex flex-wrap items-center gap-2">
+                <h2 className="text-xl font-semibold text-slate-900">{c.name || 'Unnamed customer'}</h2>
+                <BranchBadge branch={c.branch} />
+                <span
+                  className={cn(
+                    'inline-flex items-center gap-1.5 rounded-full px-2 py-0.5 text-xs font-medium',
+                    c.active === false ? 'bg-slate-100 text-slate-700' : 'bg-emerald-50 text-emerald-700',
+                  )}
+                >
+                  <span className={cn('size-1.5 rounded-full', c.active === false ? 'bg-slate-400' : 'bg-emerald-500')} />
+                  {c.active === false ? 'Inactive' : c.active === true ? 'Active' : 'Status unknown'}
+                </span>
+              </div>
+              <div className="mt-1 flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-slate-500">
+                <span className="font-mono">{c.id}</span>
+                {c.group && <span>Group {c.group}</span>}
+                {c.segment && <span>{c.segment}</span>}
+                {c.created && <span>Customer since {fmtShortDate(c.created)}</span>}
+              </div>
             </div>
           </div>
-          <div className="flex flex-col items-end gap-1.5">
-            <SourceTag source={c.source} />
+          <div className="flex flex-col items-end gap-2">
             <SimulateCallButton customerId={c.id} label="Test a call from this customer" variant="inline" />
+            <SourceTag source={c.source} />
           </div>
         </div>
 
-        <dl className="mt-3 grid gap-x-6 gap-y-1.5 text-sm sm:grid-cols-2 xl:grid-cols-3">
+        <dl className="mt-4 grid gap-x-6 gap-y-3 border-t border-slate-100 pt-4 text-sm sm:grid-cols-2 xl:grid-cols-3">
           <Info icon={<MapPinIcon />} label="Address">
-            {[c.address, [c.postal_code, c.city].filter(Boolean).join(' ')].filter(Boolean).join(', ') || '—'}
+            {address || NONE}
           </Info>
           <Info icon={<UserIcon />} label="Contact">
-            {c.contact || '—'}
+            {c.contact || NONE}
           </Info>
           <Info icon={<PhoneIcon />} label="Phone">
-            {c.phone ? <a className="hover:underline" href={`tel:${c.phone.replace(/\s/g, '')}`}>{c.phone}</a> : '—'}
+            {c.phone ? (
+              <a className="text-indigo-600 hover:underline" href={`tel:${c.phone.replace(/\s/g, '')}`}>
+                {c.phone}
+              </a>
+            ) : (
+              NONE
+            )}
           </Info>
           <Info icon={<MailIcon />} label="Email">
-            {c.email || '—'}
+            {c.email || NONE}
           </Info>
           <Info icon={<Building2Icon />} label="SIRET">
-            <span className="font-mono">{c.siret || '—'}</span>
+            {c.siret ? <span className="font-mono">{c.siret}</span> : NONE}
           </Info>
           {c.credit_limit != null && (
             <Info icon={<span className="text-xs">€</span>} label="Credit limit">
@@ -141,14 +168,14 @@ function CustomerView({
         </dl>
 
         {related.length > 0 && (
-          <div className="mt-3 flex flex-wrap items-center gap-1.5 rounded-md bg-amber-50 px-2 py-1.5 text-xs">
-            <span className="text-amber-900">Same SIRET at the other branch:</span>
+          <div className="mt-4 flex flex-wrap items-center gap-2 rounded-lg bg-amber-50 px-3 py-2 text-xs">
+            <span className="font-medium text-amber-800">Same SIRET at the other branch</span>
             {related.map((rid) => (
               <button
                 key={rid}
                 type="button"
                 onClick={() => onSelectCustomer(rid)}
-                className="inline-flex items-center gap-1 rounded border border-amber-300 bg-white px-1.5 py-0.5 font-mono text-[11px] text-amber-900 hover:bg-amber-100"
+                className="inline-flex items-center gap-1 rounded-full border border-amber-200 bg-white px-2 py-0.5 font-mono text-[11px] text-amber-800 hover:bg-amber-100"
               >
                 {rid}
                 <ArrowRightIcon className="size-3" />
@@ -160,40 +187,46 @@ function CustomerView({
 
       <CustomerWarnings customerId={c.id} />
 
-      <div className="grid gap-3 xl:grid-cols-2">
+      <div className="grid gap-4 xl:grid-cols-2">
         {/* Open jobs */}
         <Section title="Open jobs" count={jobs.length}>
           {jobs.length === 0 ? (
             <Empty>No open jobs.</Empty>
           ) : (
-            <ul className="-mx-1 space-y-1">
+            <ul className="-mx-4 -my-4 divide-y divide-slate-100">
               {jobs.map((j) => (
                 <li key={j.id}>
                   <button
                     type="button"
                     onClick={() => onOpenJob(j.id)}
-                    className="group w-full rounded-md px-1 py-1.5 text-left hover:bg-muted/60"
+                    className="group w-full space-y-1.5 px-4 py-3 text-left transition-colors hover:bg-slate-50"
                     title="Open the tracking view for this job"
                   >
-                    <div className="flex flex-wrap items-center gap-1.5 text-sm">
-                      <span className="font-mono text-xs">{j.id}</span>
+                    <div className="flex flex-wrap items-center gap-2 text-sm">
+                      <span className="font-mono text-xs text-slate-900">{j.id}</span>
                       <JobStatusBadge status={j.status} label={j.status_label} />
-                      <PriorityBadge priority={j.priority} />
-                      <span className="ml-auto inline-flex items-center gap-0.5 text-xs text-indigo-700 opacity-70 group-hover:opacity-100">
+                      {j.priority && <PriorityBadge priority={j.priority} />}
+                      <span className="ml-auto inline-flex items-center gap-1 text-xs font-medium text-indigo-600 opacity-70 group-hover:opacity-100">
                         Track <ArrowRightIcon className="size-3" />
                       </span>
                     </div>
-                    <div className="mt-0.5 text-xs text-muted-foreground">
-                      {fmtDate(j.date)}
-                      {j.slot && ` · ${j.slot}`}
-                      {j.type && ` · ${jobTypeLabel(j.type)}`}
-                      {j.technician && ` · ${j.technician}`}
-                      {j.equipment_id && ` · equip. ${j.equipment_id}`}
+                    <div className={META}>
+                      <span>{fmtDate(j.date)}</span>
+                      {j.slot && <span>{j.slot}</span>}
+                      {j.type && <span>{jobTypeLabel(j.type)}</span>}
+                      {j.technician && <span>{j.technician}</span>}
+                      {j.equipment_id && (
+                        <span>
+                          Equipment <span className="font-mono">{j.equipment_id}</span>
+                        </span>
+                      )}
                     </div>
                     {j.part_expected && (
-                      <div className="text-xs text-orange-800">Part expected: {j.part_expected}</div>
+                      <div className="text-xs text-amber-800">
+                        <span className="font-medium">Part expected</span> {j.part_expected}
+                      </div>
                     )}
-                    <div className="mt-0.5">
+                    <div>
                       <SourceTag source={j.source} />
                     </div>
                   </button>
@@ -208,21 +241,31 @@ function CustomerView({
           {contracts.length === 0 ? (
             <Empty>No maintenance contract.</Empty>
           ) : (
-            <ul className="space-y-2">
+            <ul className="-my-4 divide-y divide-slate-100">
               {contracts.map((k) => (
-                <li key={k.id} className="text-sm">
-                  <div className="flex flex-wrap items-center gap-1.5">
-                    <span className="font-medium">{k.tier || 'Contract'}</span>
-                    <span className="font-mono text-xs text-muted-foreground">{k.id}</span>
-                    {k.status && (
-                      <span className="inline-flex h-5 items-center rounded bg-slate-100 px-1.5 text-[11px]">{contractStatusLabel(k.status)}</span>
-                    )}
-                    <span className="ml-auto text-xs font-medium">{fmtEur(k.annual_price_ht)} excl. VAT/yr</span>
+                <li key={k.id} className="space-y-1.5 py-3 text-sm">
+                  <div className="flex flex-wrap items-center gap-2">
+                    <span className="font-medium text-slate-900">{k.tier || 'Contract'}</span>
+                    <span className="font-mono text-xs text-slate-500">{k.id}</span>
+                    {k.status && <span className={CHIP}>{contractStatusLabel(k.status)}</span>}
+                    <span className="ml-auto text-sm font-medium text-slate-900">
+                      {fmtEur(k.annual_price_ht)} <span className="text-xs font-normal text-slate-500">excl. VAT per year</span>
+                    </span>
                   </div>
-                  <div className="text-xs text-muted-foreground">
-                    from {fmtShortDate(k.start)} to {fmtShortDate(k.end)}
-                    {k.renewal && ` · renewal: ${renewalLabel(k.renewal)}`}
-                    {k.machines != null && k.machines !== '' && ` · machines: ${k.machines}`}
+                  <div className={META}>
+                    <span>
+                      From {fmtShortDate(k.start)} to {fmtShortDate(k.end)}
+                    </span>
+                    {k.renewal && (
+                      <span>
+                        Renewal <span className="font-medium text-slate-700">{renewalLabel(k.renewal)}</span>
+                      </span>
+                    )}
+                    {k.machines != null && k.machines !== '' && (
+                      <span>
+                        Machines <span className="font-medium text-slate-700">{k.machines}</span>
+                      </span>
+                    )}
                   </div>
                   <SourceTag source={k.source} />
                 </li>
@@ -233,17 +276,14 @@ function CustomerView({
       </div>
 
       {/* Invoices */}
-      <Section
-        title="Invoices"
-        count={invoices.length}
-        right={<span className="text-[11px] text-muted-foreground">20 most recent</span>}
-      >
+      <Section title="Invoices" count={invoices.length} right={<span className="text-xs text-slate-500">20 most recent</span>}>
         {inv && (
-          <div className="mb-2 flex flex-wrap gap-2 text-xs">
+          <div className="mb-4 flex flex-wrap gap-3">
             <Stat
               tone={(inv.unpaid_count ?? 0) > 0 ? 'warn' : 'ok'}
               label="Unpaid"
-              value={`${inv.unpaid_count ?? 0} · ${fmtEur(inv.unpaid_total_ttc ?? 0)} incl. VAT`}
+              value={String(inv.unpaid_count ?? 0)}
+              detail={`${fmtEur(inv.unpaid_total_ttc ?? 0)} incl. VAT`}
             />
             <Stat tone={(inv.overdue_count ?? 0) > 0 ? 'bad' : 'ok'} label="Overdue" value={String(inv.overdue_count ?? 0)} />
           </div>
@@ -251,50 +291,59 @@ function CustomerView({
         {invoices.length === 0 ? (
           <Empty>No invoices.</Empty>
         ) : (
-          <div className="overflow-x-auto">
-            <table className="w-full text-xs">
-              <thead className="text-left text-muted-foreground">
-                <tr className="border-b">
-                  <th className="py-1 pr-2 font-medium">No.</th>
-                  <th className="py-1 pr-2 font-medium">Date</th>
-                  <th className="py-1 pr-2 font-medium">Type</th>
-                  <th className="py-1 pr-2 text-right font-medium">Excl. VAT</th>
-                  <th className="py-1 pr-2 text-right font-medium">Incl. VAT</th>
-                  <th className="py-1 pr-2 font-medium">Due</th>
-                  <th className="py-1 pr-2 font-medium">Status</th>
-                  <th className="py-1 font-medium">Source</th>
+          <div className="-mx-4 -mb-4 overflow-x-auto">
+            <table className="w-full text-sm text-slate-700">
+              <thead className="text-left text-xs font-medium text-slate-500">
+                <tr className="border-y border-slate-100 bg-slate-50/60">
+                  <th className="py-2 pr-3 pl-4 font-medium">No.</th>
+                  <th className="py-2 pr-3 font-medium">Date</th>
+                  <th className="py-2 pr-3 font-medium">Type</th>
+                  <th className="py-2 pr-3 text-right font-medium">Excl. VAT</th>
+                  <th className="py-2 pr-3 text-right font-medium">Incl. VAT</th>
+                  <th className="py-2 pr-3 font-medium">Due</th>
+                  <th className="py-2 pr-3 font-medium">Status</th>
+                  <th className="py-2 pr-4 font-medium">Source</th>
                 </tr>
               </thead>
-              <tbody className="divide-y">
+              <tbody className="divide-y divide-slate-100">
                 {invoices.map((f) => (
-                  <tr key={f.id} className="align-top">
-                    <td className="py-1 pr-2 font-mono">{f.id}</td>
-                    <td className="py-1 pr-2 whitespace-nowrap">{fmtShortDate(f.date)}</td>
-                    <td className="py-1 pr-2">{f.nature || '—'}</td>
-                    <td className="py-1 pr-2 text-right whitespace-nowrap">{fmtEur(f.total_ht)}</td>
-                    <td className="py-1 pr-2 text-right whitespace-nowrap font-medium">{fmtEur(f.total_ttc)}</td>
-                    <td className="py-1 pr-2 whitespace-nowrap">
+                  <tr key={f.id} className="align-top hover:bg-slate-50">
+                    <td className="py-2 pr-3 pl-4 font-mono text-xs text-slate-900">{f.id}</td>
+                    <td className="py-2 pr-3 whitespace-nowrap">{fmtShortDate(f.date)}</td>
+                    <td className="py-2 pr-3">{f.nature || NONE}</td>
+                    <td className="py-2 pr-3 text-right whitespace-nowrap tabular-nums">{fmtEur(f.total_ht)}</td>
+                    <td className="py-2 pr-3 text-right font-medium whitespace-nowrap text-slate-900 tabular-nums">{fmtEur(f.total_ttc)}</td>
+                    <td className="py-2 pr-3 whitespace-nowrap">
                       {fmtShortDate(f.due)}
-                      {f.paid_on && <div className="text-muted-foreground">paid on {fmtShortDate(f.paid_on)}</div>}
-                      {!!f.reminders && <div className="text-red-700">{f.reminders} reminder{f.reminders > 1 ? 's' : ''}</div>}
+                      {f.paid_on && <div className="text-xs text-slate-500">Paid on {fmtShortDate(f.paid_on)}</div>}
+                      {!!f.reminders && (
+                        <div className="text-xs text-red-700">
+                          {f.reminders} reminder{f.reminders > 1 ? 's' : ''}
+                        </div>
+                      )}
                     </td>
-                    <td className="py-1 pr-2">
+                    <td className="py-2 pr-3">
                       <InvoiceStatusBadge status={f.status} />
                       {f.contract_check && (
                         <div
                           className={cn(
-                            'mt-0.5 inline-flex rounded px-1.5 text-[11px] font-medium',
-                            f.contract_check.certain ? 'bg-red-600 text-white' : 'bg-amber-100 text-amber-900',
+                            'mt-1 w-fit rounded-lg px-2 py-1 text-xs font-medium',
+                            f.contract_check.certain ? 'bg-red-50 text-red-700' : 'bg-amber-50 text-amber-800',
                           )}
                           title={f.contract_check.rule}
                         >
-                          {f.contract_check.certain
-                            ? `Should be €0 (${f.contract_check.tier}): refund ${fmtEur(f.contract_check.refund_ht)} excl. VAT`
-                            : `Check against ${f.contract_check.tier} contract`}
+                          {f.contract_check.certain ? (
+                            <>
+                              <div>Should be €0 under {f.contract_check.tier}</div>
+                              <div className="font-normal">Refund {fmtEur(f.contract_check.refund_ht)} excl. VAT</div>
+                            </>
+                          ) : (
+                            `Check against ${f.contract_check.tier} contract`
+                          )}
                         </div>
                       )}
                     </td>
-                    <td className="py-1">
+                    <td className="py-2 pr-4">
                       <SourceTag source={f.source} />
                     </td>
                   </tr>
@@ -305,35 +354,43 @@ function CustomerView({
         )}
       </Section>
 
-      <div className="grid gap-3 xl:grid-cols-2">
+      <div className="grid gap-4 xl:grid-cols-2">
         {/* Calls */}
         <Section title="Recent calls" count={calls.length}>
           {calls.length === 0 ? (
             <Empty>No calls recorded.</Empty>
           ) : (
-            <ul className="divide-y">
+            <ul className="-my-4 divide-y divide-slate-100">
               {calls.map((call, i) => (
-                <li key={`${call.datetime}-${i}`} className="py-1.5 text-sm first:pt-0">
-                  <div className="flex flex-wrap items-center gap-1.5">
+                <li key={`${call.datetime}-${i}`} className="space-y-1 py-3 text-sm">
+                  <div className="flex flex-wrap items-center gap-2">
                     {call.answered === false ? (
                       <PhoneMissedIcon className="size-3.5 text-red-600" />
                     ) : (
                       <PhoneIncomingIcon className="size-3.5 text-emerald-600" />
                     )}
-                    <span className="text-xs">{fmtDateTime(call.datetime)}</span>
-                    {call.queue && <span className="rounded bg-slate-100 px-1 text-[11px]">{call.queue}</span>}
-                    <span className="ml-auto text-[11px] text-muted-foreground">
-                      {call.answered === false ? 'Missed' : `Duration ${fmtDuration(call.duration_s)}`}
-                      {call.wait_s != null && ` · wait ${fmtDuration(call.wait_s)}`}
+                    <span className="text-xs font-medium text-slate-900">{fmtDateTime(call.datetime)}</span>
+                    {call.queue && <span className={CHIP}>{call.queue}</span>}
+                    <span className="ml-auto flex items-center gap-x-3 text-xs text-slate-500">
+                      {call.answered === false ? (
+                        <span className="font-medium text-red-700">Missed</span>
+                      ) : (
+                        <span>Duration {fmtDuration(call.duration_s)}</span>
+                      )}
+                      {call.wait_s != null && <span>Wait {fmtDuration(call.wait_s)}</span>}
                     </span>
                   </div>
                   {(call.reason || call.agent) && (
-                    <div className="text-xs">
-                      {call.reason && <span className="font-medium">{call.reason}</span>}
-                      {call.agent && <span className="text-muted-foreground"> · agent: {call.agent}</span>}
+                    <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs">
+                      {call.reason && <span className="font-medium text-slate-900">{call.reason}</span>}
+                      {call.agent && (
+                        <span className="text-slate-500">
+                          Agent <span className="font-medium text-slate-700">{call.agent}</span>
+                        </span>
+                      )}
                     </div>
                   )}
-                  {call.note && <p className="text-xs text-muted-foreground">{call.note}</p>}
+                  {call.note && <p className="text-xs text-slate-500">{call.note}</p>}
                   <SourceTag source={call.source} />
                 </li>
               ))}
@@ -346,31 +403,35 @@ function CustomerView({
           {emails.length === 0 ? (
             <Empty>No emails linked to this customer.</Empty>
           ) : (
-            <ul className="divide-y">
+            <ul className="-my-4 divide-y divide-slate-100">
               {emails.map((m) => (
-                <li key={m.id} className="py-1.5 text-sm first:pt-0">
-                  <div className="flex flex-wrap items-center gap-1.5">
-                    <span className="min-w-0 flex-1 truncate font-medium">{m.subject || '(no subject)'}</span>
+                <li key={m.id} className="space-y-1 py-3 text-sm">
+                  <div className="flex flex-wrap items-center gap-2">
+                    <span className="min-w-0 flex-1 truncate font-medium text-slate-900">{m.subject || '(no subject)'}</span>
                     {m.match && (
                       <span
                         className={cn(
-                          'inline-flex h-4 items-center rounded px-1 text-[10px]',
-                          m.match === 'email address' ? 'bg-emerald-50 text-emerald-800' : 'bg-violet-50 text-violet-800',
+                          'inline-flex items-center rounded-full px-2 py-0.5 text-[11px] font-medium',
+                          m.match === 'email address' ? 'bg-emerald-50 text-emerald-700' : 'bg-indigo-50 text-indigo-700',
                         )}
                         title="How this email was linked to the customer"
                       >
-                        linked by: {m.match}
+                        Linked by {m.match}
                       </span>
                     )}
                   </div>
-                  <div className="text-[11px] text-muted-foreground">
-                    {fmtDateTime(m.datetime)}
-                    {m.mailbox && <> · mailbox <span className="font-medium">{m.mailbox}</span></>}
-                    {m.from && ` · from ${m.from}`}
+                  <div className={META}>
+                    <span>{fmtDateTime(m.datetime)}</span>
+                    {m.mailbox && (
+                      <span>
+                        Mailbox <span className="font-medium text-slate-700">{m.mailbox}</span>
+                      </span>
+                    )}
+                    {m.from && <span>From {m.from}</span>}
                   </div>
                   {m.snippet && <p className="line-clamp-2 text-xs text-slate-600">{m.snippet}</p>}
                   {m.attachments && m.attachments.length > 0 && (
-                    <div className="flex flex-wrap items-center gap-1 text-[11px] text-muted-foreground">
+                    <div className="flex flex-wrap items-center gap-1.5 text-xs text-slate-500">
                       <PaperclipIcon className="size-3" />
                       {m.attachments.join(', ')}
                     </div>
@@ -386,42 +447,56 @@ function CustomerView({
   )
 }
 
+const NONE = <span className="text-slate-400">Not on file</span>
+const META = 'flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-slate-500'
+const CHIP = 'inline-flex items-center rounded-full bg-slate-100 px-2 py-0.5 text-xs font-medium text-slate-700'
+
+function initials(name: string | null | undefined): string {
+  const words = (name ?? '').split(/[^\p{L}\p{N}]+/u).filter(Boolean)
+  const letters = words.length > 1 ? words[0][0] + words[1][0] : (words[0] ?? '').slice(0, 2)
+  return letters.toUpperCase() || '?'
+}
+
 function Info({ icon, label, children }: { icon: React.ReactNode; label: string; children: React.ReactNode }) {
   return (
-    <div className="flex min-w-0 items-start gap-1.5">
-      <span className="mt-0.5 text-muted-foreground [&_svg]:size-3.5">{icon}</span>
+    <div className="flex min-w-0 items-start gap-2">
+      <span className="mt-0.5 text-slate-400 [&_svg]:size-4">{icon}</span>
       <div className="min-w-0">
-        <dt className="text-[11px] text-muted-foreground">{label}</dt>
-        <dd className="break-words">{children}</dd>
+        <dt className="text-xs font-medium tracking-wide text-slate-500 uppercase">{label}</dt>
+        <dd className="break-words text-slate-900">{children}</dd>
       </div>
     </div>
   )
 }
 
-function Stat({ label, value, tone }: { label: string; value: string; tone: 'ok' | 'warn' | 'bad' }) {
+function Stat({ label, value, detail, tone }: { label: string; value: string; detail?: string; tone: 'ok' | 'warn' | 'bad' }) {
   return (
     <div
       className={cn(
-        'rounded-md border px-2 py-1',
-        tone === 'ok' && 'border-emerald-200 bg-emerald-50 text-emerald-900',
-        tone === 'warn' && 'border-amber-200 bg-amber-50 text-amber-900',
-        tone === 'bad' && 'border-red-200 bg-red-50 text-red-900',
+        'min-w-32 rounded-lg px-3 py-2',
+        tone === 'ok' && 'bg-emerald-50 text-emerald-700',
+        tone === 'warn' && 'bg-amber-50 text-amber-800',
+        tone === 'bad' && 'bg-red-50 text-red-700',
       )}
     >
-      <span className="font-medium">{label}:</span> {value}
+      <div className="text-xs font-medium tracking-wide uppercase opacity-80">{label}</div>
+      <div className="flex items-baseline gap-2">
+        <span className="text-lg font-semibold tabular-nums">{value}</span>
+        {detail && <span className="text-xs">{detail}</span>}
+      </div>
     </div>
   )
 }
 
 function CustomerSkeleton() {
   return (
-    <div className="space-y-3">
-      <Skeleton className="h-36 w-full" />
-      <div className="grid gap-3 xl:grid-cols-2">
-        <Skeleton className="h-32" />
-        <Skeleton className="h-32" />
+    <div className="space-y-4">
+      <Skeleton className="h-40 w-full rounded-xl" />
+      <div className="grid gap-4 xl:grid-cols-2">
+        <Skeleton className="h-32 rounded-xl" />
+        <Skeleton className="h-32 rounded-xl" />
       </div>
-      <Skeleton className="h-48 w-full" />
+      <Skeleton className="h-48 w-full rounded-xl" />
     </div>
   )
 }

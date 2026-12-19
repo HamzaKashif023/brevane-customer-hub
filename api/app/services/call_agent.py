@@ -165,17 +165,17 @@ def analyze(store: Store, transcript: str, customer_id: str, source: str, job_hi
     if not transcript:
         raise BoardError(422, "The transcript is empty.")
     if customer_id not in store.cust:
-        raise BoardError(404, f"Unknown customer: {customer_id}")
+        raise BoardError(404, f"Unknown customer {customer_id}")
     ctx = _context(store, customer_id)
     rec = {"at": dt.datetime.now().isoformat(timespec="seconds"), "source": source, "customer_id": customer_id,
            "customer_name": ctx["customer_name"], "job_id": job_hint, "transcript": transcript,
            "model": AGENT_MODEL}
     if not os.getenv("OPENAI_API_KEY"):
-        return LOG.add(rec | {"status": "error", "detail": "OPENAI_API_KEY is not set: the agent did not run, nothing changed."})
+        return LOG.add(rec | {"status": "error", "detail": "OPENAI_API_KEY is not set. The agent did not run, nothing changed."})
     try:
         d = _ask_model(transcript, ctx)
     except Exception as e:  # honest failure, no fake decision
-        return LOG.add(rec | {"status": "error", "detail": f"Agent call failed ({type(e).__name__}): {e}. Nothing changed."})
+        return LOG.add(rec | {"status": "error", "detail": f"Agent call failed ({type(e).__name__}). {e}. Nothing changed."})
     d["slot"] = norm_slot(d.get("slot")) or d.get("slot")
     v = _validate(store, d, ctx)
     rec |= {"decision": d, "validation": v, "job_id": d.get("job_id") or job_hint}
@@ -207,7 +207,7 @@ def _apply(store: Store, rec: dict, source: str) -> dict:
 def approve(store: Store, call_id: int) -> dict:
     rec = LOG.get(call_id)
     if rec is None:
-        raise BoardError(404, f"Unknown call analysis: {call_id}")
+        raise BoardError(404, f"Unknown call analysis {call_id}")
     if rec.get("status") != "needs_review":
         raise BoardError(409, f"Call {call_id} is “{rec.get('status')}”, not waiting for review.")
     return _apply(store, rec, "rep_approved")
@@ -216,7 +216,7 @@ def approve(store: Store, call_id: int) -> dict:
 def dismiss(call_id: int) -> dict:
     rec = LOG.get(call_id)
     if rec is None:
-        raise BoardError(404, f"Unknown call analysis: {call_id}")
+        raise BoardError(404, f"Unknown call analysis {call_id}")
     if rec.get("status") != "needs_review":
         raise BoardError(409, f"Call {call_id} is “{rec.get('status')}”, not waiting for review.")
     rec["status"] = "dismissed"
@@ -225,12 +225,12 @@ def dismiss(call_id: int) -> dict:
 
 def transcribe(audio: bytes, filename: str) -> dict:
     if not os.getenv("OPENAI_API_KEY"):
-        raise BoardError(503, "OPENAI_API_KEY is not set: cannot transcribe.")
+        raise BoardError(503, "OPENAI_API_KEY is not set, cannot transcribe.")
     from openai import OpenAI
     try:
         r = OpenAI().audio.transcriptions.create(model=TRANSCRIBE_MODEL, file=(filename or "call.webm", audio))
     except Exception as e:
-        raise BoardError(502, f"Transcription failed ({type(e).__name__}): {e}")
+        raise BoardError(502, f"Transcription failed ({type(e).__name__}). {e}")
     return {"text": r.text, "model": TRANSCRIBE_MODEL}
 
 
@@ -265,7 +265,7 @@ def samples(store: Store, job_id: str) -> list[dict]:
     if j["statut"] == "en_attente_piece":
         day = j["date_prevue"] if dt.date.fromisoformat(j["date_prevue"]) > DEMO_TODAY else _next_weekday(DEMO_TODAY.isoformat(), 2)
         slot = "10:00-12:00" if j["creneau_prevu"] != "10:00-12:00" else "13:30-15:30"
-        out.append({"key": "book", "title": "Part has arrived: visit agreed on the phone", "expect": "Books the visit, email goes out",
+        out.append({"key": "book", "title": "Part has arrived, visit agreed on the phone", "expect": "Books the visit, email goes out",
                     "transcript": f"{rep}: Hello, this is Brévane customer service, calling about the {eq} at {biz}.\n"
                                   f"{who}: Oh yes, we've been waiting for that part.\n"
                                   f"{rep}: Good news, the part ({j['piece_attendue']}) arrived at the warehouse this morning. "
@@ -287,7 +287,7 @@ def samples(store: Store, job_id: str) -> list[dict]:
                 "transcript": f"{who}: Hello, {biz} here. Our {eq} is still not working properly. When is someone coming?\n"
                               f"{rep}: Let me check... it's on our board for {_say_date(j['date_prevue'])}. "
                               f"I'll make sure {tech} has the notes.\n{who}: OK, thanks."})
-    out.append({"key": "unclear", "title": "Unclear: customer will call back", "expect": "Goes to a rep for review, or no change",
+    out.append({"key": "unclear", "title": "Unclear, customer will call back", "expect": "Goes to a rep for review, or no change",
                 "transcript": f"{rep}: Brévane customer service, hello.\n"
                               f"{who}: Hi, about the visit for our {eq}... maybe Thursday could work, or Friday, I need to check with my chef.\n"
                               f"{rep}: Would Thursday morning suit you?\n"

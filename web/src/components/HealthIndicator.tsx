@@ -35,17 +35,14 @@ export function HealthIndicator() {
 
   const ok = !!health && health.status === 'ok' && health.data_loaded !== false
   const counts = health?.counts ? Object.entries(health.counts) : []
-  const summary = counts
-    .slice(0, 3)
-    .map(([k, v]) => `${v.toLocaleString('en-GB')} ${COUNT_LABELS[k] ?? k}`)
-    .join(' · ')
+  const summary = counts.slice(0, 3).map(([k, v]) => `${v.toLocaleString('en-GB')} ${COUNT_LABELS[k] ?? k}`)
   const tooltip = error
-    ? `API unavailable: ${error}`
-    : counts.map(([k, v]) => `${COUNT_LABELS[k] ?? k}: ${v.toLocaleString('en-GB')}`).join('\n') +
-      (health ? `\nn8n configured: ${health.n8n_configured ? 'yes' : 'no'}` : '')
+    ? `API unavailable\n${error}`
+    : counts.map(([k, v]) => `${v.toLocaleString('en-GB')} ${COUNT_LABELS[k] ?? k}`).join('\n') +
+      (health ? `\n${health.n8n_configured ? 'n8n is configured' : 'n8n is not configured'}` : '')
 
   return (
-    <div title={tooltip} className="flex items-center gap-2 text-xs text-slate-300">
+    <div title={tooltip} className="flex items-start gap-2 text-xs text-slate-300 [&>span:first-child]:mt-1 [&>span:first-child]:shrink-0">
       <span
         className={cn(
           'size-2 rounded-full',
@@ -60,10 +57,18 @@ export function HealthIndicator() {
       ) : !health ? (
         <span>Connecting to API…</span>
       ) : (
-        <span>
-          {ok ? 'Data loaded' : 'Data not loaded'}
-          {summary && <span className="hidden text-slate-400 md:inline"> — {summary}</span>}
-          {health.n8n_configured === false && <span className="ml-1 text-amber-300">(email sending not configured)</span>}
+        <span className="flex min-w-0 flex-col gap-0.5">
+          <span className="font-medium">{ok ? 'Data loaded' : 'Data not loaded'}</span>
+          {summary.map((s) => (
+            <span key={s} className="text-slate-400 tabular-nums">
+              {s}
+            </span>
+          ))}
+          {health.n8n_configured === false && (
+            <span className="inline-flex items-center rounded-full bg-amber-400/15 px-2 py-0.5 font-medium text-amber-300">
+              Email sending not configured
+            </span>
+          )}
         </span>
       )}
     </div>

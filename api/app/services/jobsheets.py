@@ -214,7 +214,7 @@ def _match(store: Store, ex: dict) -> dict:
         city_ok = bool(ex.get("city")) and norm_text(top.get("city") or "") == norm_text(ex["city"])
         how = "name + city" if city_ok else "name"
         if top_s - second < 0.03:
-            how += " (several customers look alike: check)"
+            how += " (several customers look alike, check)"
         return _match_out(top, how, [a for a in alts if a["id"] != top["id"]])
     return {"customer_id": None, "customer_name": None, "branch": None, "how": "no match",
             "candidates": [_cand(a) for a in alts[:5]]}
@@ -291,27 +291,27 @@ def _price(ex: dict, branch: str, contract: dict | None, warnings: list[str]) ->
     cover = {"travel": False, "labour": False, "parts": False}
     if tier == "Premium":
         cover = {"travel": True, "labour": True, "parts": True}
-        rule = "Premium contract: travel, labour and parts are all covered, nothing is billed."
+        rule = "Premium contract. Travel, labour and parts are all covered, nothing is billed."
     elif tier == "Confort":
         cover = {"travel": True, "labour": True, "parts": False}
-        rule = "Confort contract: travel and labour are covered, only parts are billed."
+        rule = "Confort contract. Travel and labour are covered, only parts are billed."
     elif tier == "Essentiel":
         cover = {"travel": True, "labour": False, "parts": False}
-        rule = "Essentiel contract: travel is covered, labour and parts are billed."
+        rule = "Essentiel contract. Travel is covered, labour and parts are billed."
     elif tier:
-        rule = f"Contract plan \"{tier}\" is not in the 2026 conditions: priced at the rate card, check it."
+        rule = f"Contract plan \"{tier}\" is not in the 2026 conditions. Priced at the rate card, check it."
         warnings.append(f"Unknown contract plan \"{tier}\": nothing was treated as covered")
     else:
-        rule = "No contract active on the visit date: travel, labour and parts are billed at the 2026 rate card."
+        rule = "No contract active on the visit date. Travel, labour and parts are billed at the 2026 rate card."
 
     lines = []
     minutes = ex.get("minutes")
     hours = max(1.0, -(-minutes // 30) / 2) if minutes else 1.0
     labour_amount = _labour_cost(minutes, rate["labour"])
     labour_note = (f"{minutes} min on site, billed per half-hour started, 1 h minimum" if minutes
-                   else "Time on site not readable: 1 h minimum applied")
+                   else "Time on site not readable, 1 h minimum applied")
     if not minutes:
-        warnings.append("Time on site could not be read: labour priced at the 1 h minimum, check it")
+        warnings.append("Time on site could not be read, labour priced at the 1 h minimum, check it")
 
     if vt in ("preventive", "controle_etancheite") and tier in ("Premium", "Confort", "Essentiel"):
         # Preventive visits and the regulatory leak check are included in every plan.
@@ -321,22 +321,22 @@ def _price(ex: dict, branch: str, contract: dict | None, warnings: list[str]) ->
         else:
             lines.append(_line(f"Travel (flat fee, {place})", 1, "flat", rate["travel"], True, f"Preventive visit included in the {tier} plan"))
             lines.append(_line("Labour", hours, "h", rate["labour"], True, f"Preventive visit included in the {tier} plan"))
-        rule = (f"{what} is included in the {tier} plan: the visit itself is not billed"
+        rule = (f"{what} is included in the {tier} plan, the visit itself is not billed"
                 + (", parts are covered too." if cover["parts"] else ", parts are billed."))
         if vt == "preventive":
             n = 1 if tier == "Essentiel" else 2
-            warnings.append(f"{tier} includes {n} preventive visit{'s' if n > 1 else ''} a year: check this one is within the allowance")
+            warnings.append(f"{tier} includes {n} preventive visit{'s' if n > 1 else ''} a year, check this one is within the allowance")
     elif vt == "controle_etancheite":
         lines.append(_line("Regulatory leak check (flat fee)", 1, "flat", rate["leak"], False, f"Rate card flat fee, {place}"))
-        rule = "No contract active on the visit date: the regulatory leak check is billed at its flat fee, plus parts."
+        rule = "No contract active on the visit date. The regulatory leak check is billed at its flat fee, plus parts."
     elif vt == "revisite":
         # Return visits: travel never billed again; labour billed only to customers without a contract.
-        lines.append(_line(f"Travel (flat fee, {place})", 1, "flat", rate["travel"], True, "Return visit: travel is never billed again"))
+        lines.append(_line(f"Travel (flat fee, {place})", 1, "flat", rate["travel"], True, "Return visit, travel is never billed again"))
         lines.append(_line("Labour", hours, "h", rate["labour"], bool(tier),
-                           ("Return visit: labour is not billed to contract customers" if tier else labour_note)))
-        rule = ("Return visit: travel is never billed again; labour is not billed to contract customers; "
+                           ("Return visit, labour is not billed to contract customers" if tier else labour_note)))
+        rule = ("Return visit. Travel is never billed again, labour is not billed to contract customers, "
                 + ("parts are covered by Premium." if cover["parts"] else "parts are billed.") if tier else
-                "Return visit without a contract: travel is not billed again, labour and parts are billed.")
+                "Return visit without a contract. Travel is not billed again, labour and parts are billed.")
     else:
         lines.append(_line(f"Travel (flat fee, {place})", 1, "flat", rate["travel"], cover["travel"],
                            f"Included in the {tier} plan" if cover["travel"] else None))
@@ -352,16 +352,16 @@ def _price(ex: dict, branch: str, contract: dict | None, warnings: list[str]) ->
         row, how = _find_part(p)
         qty = p.get("qty") or 1
         if row is None:
-            lines.append(_line(f"Part: {p['label']}" + (f" ({p['ref']})" if p.get("ref") else ""), qty, "pc", 0.0, False,
+            lines.append(_line(f"Part {p['label']}" + (f" ({p['ref']})" if p.get("ref") else ""), qty, "pc", 0.0, False,
                                "Not found in the parts catalogue"))
-            warnings.append(f"Part '{p['label']}' not found in the catalogue: priced at €0, check it")
+            warnings.append(f"Part '{p['label']}' not found in the catalogue, priced at €0, check it")
             continue
         note = "Catalogue selling price" + (f"; {how}, check the reference" if how else "")
         if cover["parts"]:
             note = "Parts included in the Premium plan"
-        lines.append(_line(f"Part: {row['label']} ({row['ref']})", qty, "pc", row["price"], cover["parts"], note))
+        lines.append(_line(f"Part {row['label']} ({row['ref']})", qty, "pc", row["price"], cover["parts"], note))
         if how:
-            warnings.append(f"Part '{p['label']}' had no readable reference: matched to {row['ref']} by its label, check it")
+            warnings.append(f"Part '{p['label']}' had no readable reference, matched to {row['ref']} by its label, check it")
 
     total_ht = _money(sum(l["billed"] for l in lines))
     vat = _money(total_ht * VAT_RATE)
@@ -387,7 +387,7 @@ class JobSheets:
     def _get(self, sid: int) -> dict:
         s = self.sheets.get(sid)
         if s is None:
-            raise SheetError(404, f"Unknown job sheet: {sid}")
+            raise SheetError(404, f"Unknown job sheet {sid}")
         return s
 
     def _settle(self, store: Store, s: dict, match: dict):
@@ -398,33 +398,33 @@ class JobSheets:
         if not ex["signed_by_customer"]:
             warnings.append("No customer signature")
         if ex["confidence"] < LOW_CONFIDENCE:
-            warnings.append(f"Low reading confidence ({round(ex['confidence'] * 100)}%): check every field against the photo")
+            warnings.append(f"Low reading confidence ({round(ex['confidence'] * 100)}%), check every field against the photo")
         cid = match["customer_id"]
         if not cid:
-            s["detail"] = ("No customer could be matched from the sheet: pick the customer to price it."
+            s["detail"] = ("No customer could be matched from the sheet. Pick the customer to price it."
                            if (ex["customer_name"] or ex["customer_ref"]) else
-                           "No customer name or number could be read on the photo: pick the customer to price it.")
-            warnings.append("No customer matched: no invoice drafted")
+                           "No customer name or number could be read on the photo. Pick the customer to price it.")
+            warnings.append("No customer matched, no invoice drafted")
         else:
             day = None
             if ex["date"]:
                 day = dt.date.fromisoformat(ex["date"])
             else:
-                warnings.append("Visit date could not be read: no contract was applied, check it")
+                warnings.append("Visit date could not be read, no contract was applied, check it")
             k = INSIGHTS.active_contract(cid, day) if INSIGHTS.ready else None
             if not INSIGHTS.ready:
-                warnings.append("Contracts are still loading: no contract was applied, re-match the customer in a moment")
+                warnings.append("Contracts are still loading, no contract was applied, re-match the customer in a moment")
             s["contract"] = {"id": str(k["id"]), "tier": k["tier"]} if k else None
             if ex["visit_type"] is None:
-                warnings.append("Visit type not written on the sheet: priced as a breakdown repair")
+                warnings.append("Visit type not written on the sheet, priced as a breakdown repair")
             if "check" in match["how"]:
-                warnings.append("Customer match is uncertain: confirm the customer")
+                warnings.append("Customer match is uncertain, confirm the customer")
             if match["branch"] in RATE:
                 s["invoice"] = _price(ex, match["branch"], s["contract"], warnings)
                 if k:
-                    warnings.append("Contract cover applies only to equipment attached to the contract: confirm the machine on the sheet is one of them")
+                    warnings.append("Contract cover applies only to equipment attached to the contract, confirm the machine on the sheet is one of them")
             else:
-                s["detail"] = "The customer's branch is unknown: cannot choose a rate card."
+                s["detail"] = "The customer's branch is unknown, cannot choose a rate card."
         s["warnings"] = warnings
 
     # -- API
@@ -432,26 +432,26 @@ class JobSheets:
         kind = _sniff(data)
         if kind is None:
             if (ctype or "").startswith("image/"):
-                raise SheetError(422, "This image format is not supported: send a JPEG or PNG photo.")
-            raise SheetError(422, "The file is not an image: send a JPEG or PNG photo of the job sheet.")
+                raise SheetError(422, "This image format is not supported. Send a JPEG or PNG photo.")
+            raise SheetError(422, "The file is not an image. Send a JPEG or PNG photo of the job sheet.")
         if len(data) > MAX_BYTES:
-            raise SheetError(422, "Photo is over 12 MB: send a smaller one.")
+            raise SheetError(422, "Photo is over 12 MB. Send a smaller one.")
         s = {"id": 0, "at": dt.datetime.now(dt.timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ"), "status": "error",
              "detail": None, "photo_url": "", "model": VISION_MODEL, "extracted": None,
              "match": {"customer_id": None, "customer_name": None, "branch": None, "how": "no match", "candidates": []},
              "contract": None, "invoice": None, "warnings": [], "approved_at": None}
         if not os.getenv("OPENAI_API_KEY"):
-            s["detail"] = "OPENAI_API_KEY is not set: the photo was stored but not read."
+            s["detail"] = "OPENAI_API_KEY is not set. The photo was stored but not read."
         else:
             try:
                 s["extracted"] = _read_photo(data, kind)
             except Exception as e:  # honest failure, no invented reading
-                s["detail"] = f"Reading the photo failed ({type(e).__name__}): {e}. The photo was stored, nothing was priced."
+                s["detail"] = f"Reading the photo failed ({type(e).__name__}). {e}. The photo was stored, nothing was priced."
         if s["extracted"] is not None:
             ex = s["extracted"]
             if not any(ex[k] for k in ("customer_name", "customer_ref", "date", "work_done", "parts", "equipment")):
                 s["match"] = _match(store, ex)
-                s["detail"] = "Nothing readable was found on the photo: is it a job sheet? Retake the photo."
+                s["detail"] = "Nothing readable was found on the photo. Is it a job sheet? Retake the photo."
                 s["warnings"] = ["Nothing could be read from the photo"]
             else:
                 self._settle(store, s, _match(store, ex))
@@ -485,7 +485,7 @@ class JobSheets:
             if s["status"] != "draft":
                 raise SheetError(409, f"Only a draft can be approved (this sheet is {s['status']}).")
             if not s["invoice"]:
-                raise SheetError(409, "There is no draft invoice yet: pick the customer first.")
+                raise SheetError(409, "There is no draft invoice yet. Pick the customer first.")
             branch = s["invoice"]["branch"]
             self.counters[branch] += 1
             year = (s["extracted"] or {}).get("date", "")[:4] if (s["extracted"] or {}).get("date") else str(dt.date.today().year)
@@ -512,7 +512,7 @@ class JobSheets:
             cid = (customer_id or "").strip()
             r = store.cust.get(cid) or next((v for k, v in store.cust.items() if k.lower() == cid.lower()), None)
             if r is None:
-                raise SheetError(404, f"Unknown customer: {customer_id}")
+                raise SheetError(404, f"Unknown customer {customer_id}")
             old = s["match"]
             alts = [c for c in ([{"id": old["customer_id"], "name": old["customer_name"],
                                   "city": nn(store.cust.get(old["customer_id"], {}).get("city"))}] if old.get("customer_id") else [])

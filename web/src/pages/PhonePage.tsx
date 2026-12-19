@@ -97,7 +97,7 @@ export function PhonePage() {
     setPhase('ended')
     try {
       const r = await api.phoneHangup()
-      setNote(r.missed ? 'You hung up before anyone answered: the hub logged a missed call and queued a callback.' : null)
+      setNote(r.missed ? 'You hung up before anyone answered. The hub logged a missed call and queued a callback.' : null)
     } catch {
       /* the call is over either way */
     }
@@ -112,7 +112,7 @@ export function PhonePage() {
         : phase === 'live'
           ? mode === 'voice'
             ? `In call ${mmss(secs)}`
-            : 'Connected: your file is on the agent’s screen'
+            : 'Connected. Your file is on the agent’s screen'
           : phase === 'ended'
             ? 'Call ended'
             : phase === 'error'
@@ -134,7 +134,11 @@ export function PhonePage() {
         </div>
         <div>
           <div className="text-2xl font-semibold">{cfg?.line_name ?? 'Brévane customer service'}</div>
-          <div className="mt-1 text-sm text-slate-400">Refrigeration &amp; kitchen · Paris · Lyon</div>
+          <div className="mt-1.5 text-sm text-slate-400">Refrigeration &amp; kitchen</div>
+          <div className="mt-2 flex items-center justify-center gap-2 text-xs font-medium text-slate-300">
+            <span className="rounded-full bg-white/10 px-2.5 py-0.5">Paris</span>
+            <span className="rounded-full bg-white/10 px-2.5 py-0.5">Lyon</span>
+          </div>
         </div>
         <div className={cn('text-lg', phase === 'error' ? 'text-red-400' : 'text-slate-200')} aria-live="polite">
           {status}
@@ -168,7 +172,7 @@ export function PhonePage() {
         )}
         <div className="text-center text-xs text-slate-500">
           {cfgErr
-            ? `Server unreachable: ${cfgErr}`
+            ? `Server unreachable (${cfgErr})`
             : cfg && !cfg.phone_configured
               ? 'No linked mobile is set on the server.'
               : cfg?.caller_display

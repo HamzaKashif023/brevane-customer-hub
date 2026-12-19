@@ -27,9 +27,9 @@ export function JobControls({ data, onChanged }: { data: Timeline; onChanged: ()
     try {
       const withDate = action === 'book_visit' || action === 'reschedule'
       const r = await api.changeJob(data.job.id, action, withDate ? date : undefined, withDate ? slot : undefined)
-      toast.success(
-        `${r.event.action_label}. ${board!.auto_send ? 'The customer email is being sent automatically.' : 'Auto-send is off: no email.'}`,
-      )
+      toast.success(r.event.action_label, {
+        description: board!.auto_send ? 'The customer email is being sent automatically.' : 'Auto-send is off, so no email goes out.',
+      })
       setPicking(null)
       onChanged()
     } catch (e) {
@@ -40,18 +40,22 @@ export function JobControls({ data, onChanged }: { data: Timeline; onChanged: ()
   }
 
   return (
-    <div className="rounded-lg border bg-card p-3">
-      <div className="flex flex-wrap items-baseline gap-2">
-        <h3 className="text-sm font-semibold">Move this job on the board</h3>
-        <span className="text-[11px] text-muted-foreground">
-          Stands in for the field app and dispatch tool. Each change emails the customer on its own
-          {board.auto_send ? '' : ' (auto-send is off)'}.
-        </span>
+    <div className="rounded-xl border border-slate-200 bg-white p-4 shadow-xs">
+      <div className="flex flex-wrap items-center gap-2">
+        <h3 className="text-sm font-semibold text-slate-900">Move this job on the board</h3>
+        {!board.auto_send && (
+          <span className="inline-flex items-center rounded-full bg-amber-50 px-2 py-0.5 text-xs font-medium text-amber-800">
+            Auto-send is off
+          </span>
+        )}
       </div>
+      <p className="mt-0.5 text-xs text-slate-500">
+        Stands in for the field app and dispatch tool. Each change emails the customer on its own.
+      </p>
       {actions.length === 0 ? (
-        <p className="mt-2 text-xs text-muted-foreground">No further step for this job.</p>
+        <p className="mt-3 text-sm text-slate-500">No further step for this job.</p>
       ) : (
-        <div className="mt-2 flex flex-wrap gap-2">
+        <div className="mt-3 flex flex-wrap gap-2">
           {actions.map((a) => {
             const ui = ACTION_UI[a]
             const Icon = ui.icon
@@ -73,21 +77,25 @@ export function JobControls({ data, onChanged }: { data: Timeline; onChanged: ()
         </div>
       )}
       {picking && (
-        <div className="mt-2 flex flex-wrap items-end gap-2 rounded-md bg-slate-50 p-2 text-xs">
-          <label className="flex flex-col gap-0.5">
-            <span className="text-muted-foreground">Date (weekday, Dec 2026)</span>
+        <div className="mt-3 flex flex-wrap items-end gap-3 rounded-lg bg-slate-50 p-3 text-xs">
+          <label className="flex flex-col gap-1">
+            <span className="font-medium text-slate-500">Date, weekdays in Dec 2026</span>
             <input
               type="date"
               min="2026-12-01"
               max="2026-12-31"
               value={date}
               onChange={(e) => setDate(e.target.value)}
-              className="h-8 rounded-md border bg-white px-2"
+              className="h-8 rounded-md border border-slate-200 bg-white px-2 text-slate-900"
             />
           </label>
-          <label className="flex flex-col gap-0.5">
-            <span className="text-muted-foreground">Slot</span>
-            <select value={slot} onChange={(e) => setSlot(e.target.value)} className="h-8 rounded-md border bg-white px-2">
+          <label className="flex flex-col gap-1">
+            <span className="font-medium text-slate-500">Slot</span>
+            <select
+              value={slot}
+              onChange={(e) => setSlot(e.target.value)}
+              className="h-8 rounded-md border border-slate-200 bg-white px-2 text-slate-900"
+            >
               {board.slots.map((s) => (
                 <option key={s} value={s}>
                   {s}

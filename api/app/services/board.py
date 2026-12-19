@@ -58,11 +58,11 @@ def check_date(d: str | None) -> str:
     try:
         day = dt.date.fromisoformat((d or "")[:10])
     except ValueError:
-        raise BoardError(422, f"Invalid date: {d!r} (expected YYYY-MM-DD).")
+        raise BoardError(422, f"Invalid date {d!r} (expected YYYY-MM-DD).")
     if not (BOARD_FIRST <= day <= BOARD_LAST):
         raise BoardError(422, f"{day} is outside the bookable range (December 2026).")
     if day.weekday() >= 5:
-        raise BoardError(422, f"{day} is a weekend: Brévane has no weekend visits.")
+        raise BoardError(422, f"{day} is a weekend. Brévane has no weekend visits.")
     return day.isoformat()
 
 
@@ -96,9 +96,9 @@ class Board:
         store = self.store
         job = store.jobs_by_id.get(job_id) if store else None
         if job is None:
-            raise BoardError(404, f"Unknown job: {job_id}")
+            raise BoardError(404, f"Unknown job {job_id}")
         if action not in ACTIONS:
-            raise BoardError(422, f"Unknown action: {action}")
+            raise BoardError(422, f"Unknown action {action}")
         with self.lock:
             frm, new_status, step = ACTIONS[action]
             if action not in self.allowed_actions(job):
@@ -109,7 +109,7 @@ class Board:
                 new_date = check_date(date or job["date_prevue"])
                 new_slot = norm_slot(slot or job["creneau_prevu"])
                 if not new_slot:
-                    raise BoardError(422, f"Invalid slot: {slot!r}. Slots: {', '.join(SLOTS)}.")
+                    raise BoardError(422, f"Invalid slot {slot!r}. Valid slots are {', '.join(SLOTS)}.")
                 if action == "reschedule" and (new_date, new_slot) == (job["date_prevue"], job["creneau_prevu"]):
                     raise BoardError(409, "That is already the booked date and slot.")
                 changes |= {"date_prevue": new_date, "creneau_prevu": new_slot}

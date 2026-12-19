@@ -54,7 +54,7 @@ export function SheetPage() {
   const lastBlob = useRef<Blob | null>(null)
 
   useEffect(() => {
-    document.title = 'Brévane · Job sheet'
+    document.title = 'Brévane Job sheet'
   }, [])
 
   useEffect(() => {
@@ -117,8 +117,9 @@ export function SheetPage() {
       <header className="flex items-center gap-3">
         <div className="flex size-10 items-center justify-center rounded-full bg-emerald-600 text-lg font-semibold">B</div>
         <div>
-          <h1 className="text-lg leading-tight font-semibold">Brévane · Job sheet</h1>
-          <div className="text-xs text-slate-400">Photograph the signed sheet, the office gets the draft invoice</div>
+          <div className="text-xs font-medium tracking-wide text-emerald-400 uppercase">Brévane</div>
+          <h1 className="text-lg leading-tight font-semibold">Job sheet</h1>
+          <div className="mt-0.5 text-xs text-slate-400">Photograph the signed sheet, the office gets the draft invoice</div>
         </div>
       </header>
 
@@ -196,10 +197,10 @@ export function SheetPage() {
                 </div>
                 <dl className="mt-2 grid grid-cols-[auto_1fr] gap-x-3 gap-y-1 text-sm">
                   <dt className="text-slate-500">Date</dt>
-                  <dd>{x?.date ? fmtShortDate(x.date) : '—'}</dd>
+                  <dd>{x?.date ? fmtShortDate(x.date) : <span className="text-slate-400">Not read</span>}</dd>
                   <dt className="text-slate-500">Time on site</dt>
                   <dd>
-                    {onSite ?? '—'}
+                    {onSite ?? <span className="text-slate-400">Not read</span>}
                     {x?.arrival && x?.departure ? <span className="text-slate-500"> ({x.arrival} to {x.departure})</span> : null}
                   </dd>
                   <dt className="text-slate-500">Parts</dt>
@@ -225,12 +226,12 @@ export function SheetPage() {
                       <div className="text-xs text-slate-500">To bill</div>
                       <div className="text-2xl font-semibold">{fmtEur(inv.total_ht)} excl. VAT</div>
                       {inv.covered_ht > 0 ? (
-                        <div className="mt-0.5 text-sm text-emerald-700">Covered by contract: {fmtEur(inv.covered_ht)}</div>
+                        <div className="mt-0.5 flex items-center justify-between gap-3 text-sm text-emerald-700"><span>Covered by contract</span><span className="font-medium tabular-nums">{fmtEur(inv.covered_ht)}</span></div>
                       ) : null}
                     </div>
                   </>
                 ) : (
-                  <p className="mt-3 text-sm text-slate-600">No price yet: the office will complete the invoice.</p>
+                  <p className="mt-3 text-sm text-slate-600">No price yet. The office will complete the invoice.</p>
                 )}
                 {sheet.warnings.length ? (
                   <ul className="mt-3 space-y-1 rounded-md border border-amber-200 bg-amber-50 p-2 text-sm text-amber-900">

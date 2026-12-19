@@ -14,7 +14,7 @@ const TARGETS: Record<Target, { label: string; hash: string; hint: string }> = {
   sheet: {
     label: 'Scan a job sheet',
     hash: '#/sheet',
-    hint: 'Scan, photograph a signed job sheet, and the draft invoice appears under Desk → Job sheets.',
+    hint: 'Scan, photograph a signed job sheet, and the draft invoice appears under Desk, Job sheets.',
   },
 }
 
@@ -52,14 +52,14 @@ export function PhoneQrButton() {
         Phone
       </button>
       {open ? (
-        <div className="absolute right-0 top-10 z-50 w-72 rounded-lg border bg-white p-4 text-slate-900 shadow-xl">
+        <div className="absolute right-0 top-10 z-50 w-72 rounded-xl border border-slate-200 bg-white p-4 text-slate-900 shadow-xl">
           <div className="mb-2 flex items-center justify-between">
-            <span className="text-sm font-semibold">Open on your phone</span>
+            <span className="text-sm font-semibold text-slate-900">Open on your phone</span>
             <button type="button" onClick={() => setOpen(false)} aria-label="Close" className="text-slate-500 hover:text-slate-900">
               <XIcon className="size-4" />
             </button>
           </div>
-          <div className="mb-3 grid grid-cols-2 gap-1 rounded-md bg-slate-100 p-1" role="tablist">
+          <div className="mb-3 grid grid-cols-2 gap-1 rounded-lg bg-slate-100 p-1" role="tablist">
             {(Object.keys(TARGETS) as Target[]).map((t) => (
               <button
                 key={t}
@@ -68,8 +68,8 @@ export function PhoneQrButton() {
                 aria-selected={target === t}
                 onClick={() => setTarget(t)}
                 className={cn(
-                  'inline-flex h-7 items-center justify-center gap-1 rounded text-xs font-medium [&_svg]:size-3.5',
-                  target === t ? 'bg-slate-900 text-white' : 'text-slate-700 hover:bg-white',
+                  'inline-flex h-7 items-center justify-center gap-1 rounded-md text-xs font-medium [&_svg]:size-3.5',
+                  target === t ? 'bg-white text-slate-900 shadow-xs' : 'text-slate-600 hover:text-slate-900',
                 )}
               >
                 {t === 'call' ? <PhoneIcon /> : <ScanLineIcon />}
@@ -78,7 +78,7 @@ export function PhoneQrButton() {
             ))}
           </div>
           {img ? (
-            <img src={img} alt={`QR code: ${TARGETS[target].label}`} className="mx-auto size-60" />
+            <img src={img} alt={`QR code for ${TARGETS[target].label}`} className="mx-auto size-60" />
           ) : (
             <div className="mx-auto size-60 animate-pulse rounded bg-slate-100" />
           )}

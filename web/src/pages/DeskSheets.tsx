@@ -10,15 +10,15 @@ import { fmtEur, fmtMinutes, fmtShortDate } from '@/lib/format'
 import { cn } from '@/lib/utils'
 
 const STATUS: Record<SheetStatus, { label: string; cls: string }> = {
-  draft: { label: 'Draft', cls: 'bg-amber-100 text-amber-800' },
-  approved: { label: 'Approved', cls: 'bg-emerald-100 text-emerald-800' },
-  rejected: { label: 'Rejected', cls: 'bg-slate-200 text-slate-700' },
-  error: { label: 'Not read', cls: 'bg-red-100 text-red-800' },
+  draft: { label: 'Draft', cls: 'bg-amber-50 text-amber-700' },
+  approved: { label: 'Approved', cls: 'bg-emerald-50 text-emerald-700' },
+  rejected: { label: 'Rejected', cls: 'bg-slate-100 text-slate-600' },
+  error: { label: 'Not read', cls: 'bg-red-50 text-red-700' },
 }
 
 function StatusBadge({ status }: { status: SheetStatus }) {
   const s = STATUS[status] ?? STATUS.draft
-  return <span className={cn('inline-flex h-5 shrink-0 items-center rounded px-1.5 text-[11px] font-semibold', s.cls)}>{s.label}</span>
+  return <span className={cn('inline-flex shrink-0 items-center rounded-full px-2 py-0.5 text-xs font-medium', s.cls)}>{s.label}</span>
 }
 
 function when(at: string) {
@@ -86,9 +86,9 @@ export function JobSheets({ onOpenCustomer }: { onOpenCustomer: (id: string) => 
 
   if (sheets.length === 0) {
     return (
-      <div className="flex flex-col items-center gap-3 rounded-lg border bg-card px-6 py-16 text-center">
+      <div className="flex flex-col items-center gap-3 rounded-xl border border-slate-200 bg-white px-6 py-16 text-center shadow-xs">
         <ScanLineIcon className="size-10 text-slate-400" />
-        <p className="max-w-md text-sm text-muted-foreground">
+        <p className="max-w-md text-sm text-slate-500">
           No job sheets yet. Scan the QR code under Phone in the top bar, then photograph a signed job sheet.
         </p>
       </div>
@@ -99,16 +99,17 @@ export function JobSheets({ onOpenCustomer }: { onOpenCustomer: (id: string) => 
   const drafts = sheets.filter((s) => s.status === 'draft').length
 
   return (
-    <div className="grid gap-3 lg:grid-cols-[300px_1fr]">
-      <div className="self-start rounded-lg border bg-card p-2">
-        <div className="flex items-center gap-2 px-1 pb-2">
+    <div className="grid gap-4 lg:grid-cols-[300px_1fr]">
+      <div className="self-start rounded-xl border border-slate-200 bg-white p-2 shadow-xs">
+        <div className="flex flex-wrap items-center gap-2 px-2 pt-2 pb-3">
           <span className="relative flex size-2.5">
             <span className="absolute inline-flex size-full animate-ping rounded-full bg-emerald-400 opacity-75" />
             <span className="relative inline-flex size-2.5 rounded-full bg-emerald-500" />
           </span>
-          <h3 className="text-sm font-semibold">Job sheets received</h3>
-          <span className="ml-auto text-[11px] text-muted-foreground">
-            {drafts} to approve · {sheets.length} total
+          <h3 className="text-sm font-semibold text-slate-900">Job sheets received</h3>
+          <span className="ml-auto flex items-center gap-1.5">
+            <span className="inline-flex items-center rounded-full bg-amber-50 px-2 py-0.5 text-xs font-medium text-amber-700 tabular-nums">{drafts} to approve</span>
+            <span className="inline-flex items-center rounded-full bg-slate-100 px-2 py-0.5 text-xs font-medium text-slate-600 tabular-nums">{sheets.length} total</span>
           </span>
         </div>
         <ul className="max-h-[640px] space-y-1 overflow-auto">
@@ -118,18 +119,18 @@ export function JobSheets({ onOpenCustomer }: { onOpenCustomer: (id: string) => 
                 type="button"
                 onClick={() => setSelected(s.id)}
                 className={cn(
-                  'w-full rounded-md border px-2 py-1.5 text-left text-sm',
-                  s.id === current.id ? 'border-slate-900 bg-slate-50' : 'border-transparent hover:bg-muted',
+                  'w-full rounded-lg border px-2.5 py-2 text-left text-sm transition-colors',
+                  s.id === current.id ? 'border-indigo-200 bg-indigo-50/60' : 'border-transparent hover:bg-slate-50',
                   fresh.has(s.id) && 'animate-in fade-in slide-in-from-top-2',
                 )}
               >
                 <div className="flex items-center gap-2">
-                  <span className="min-w-0 flex-1 truncate font-medium">{sheetCustomer(s) ?? 'Customer not recognised'}</span>
+                  <span className="min-w-0 flex-1 truncate font-medium text-slate-900">{sheetCustomer(s) ?? 'Customer not recognised'}</span>
                   <StatusBadge status={s.status} />
                 </div>
-                <div className="mt-0.5 flex items-center gap-2 text-xs text-muted-foreground">
+                <div className="mt-0.5 flex items-center gap-2 text-xs text-slate-500">
                   <span>{when(s.at)}</span>
-                  {s.invoice ? <span className="ml-auto font-medium text-slate-800">{fmtEur(s.invoice.total_ht)} excl. VAT</span> : null}
+                  {s.invoice ? <span className="ml-auto font-medium text-slate-700 tabular-nums">{fmtEur(s.invoice.total_ht)} excl. VAT</span> : null}
                 </div>
               </button>
             </li>
@@ -184,52 +185,57 @@ function SheetDetail({
   const showCandidates = isDraft && (changing || !sheet.match.customer_id)
 
   return (
-    <div className="grid gap-3 xl:grid-cols-[minmax(0,5fr)_minmax(0,7fr)]">
+    <div className="grid gap-4 xl:grid-cols-[minmax(0,5fr)_minmax(0,7fr)]">
       {/* ---------------------------------------------------------------- photo */}
-      <div className="self-start rounded-lg border bg-card p-3">
+      <div className="self-start rounded-xl border border-slate-200 bg-white p-4 shadow-xs">
         <div className="mb-2 flex items-center gap-2">
-          <h3 className="text-sm font-semibold">Photo from the technician</h3>
-          <span className="ml-auto text-[11px] text-muted-foreground">received {when(sheet.at)} · click to enlarge</span>
+          <div>
+            <h3 className="text-sm font-semibold text-slate-900">Photo from the technician</h3>
+            <div className="mt-0.5 text-xs text-slate-500">
+              received <span className="tabular-nums">{when(sheet.at)}</span>
+            </div>
+          </div>
+          <span className="ml-auto text-xs text-slate-400">Click to enlarge</span>
         </div>
-        <button type="button" onClick={() => setZoom(true)} className="block w-full cursor-zoom-in rounded-md bg-slate-100" aria-label="Enlarge the photo">
+        <button type="button" onClick={() => setZoom(true)} className="block w-full cursor-zoom-in rounded-lg bg-slate-100" aria-label="Enlarge the photo">
           <img src={photo} alt="Photographed job sheet" className="mx-auto max-h-[520px] w-full rounded-md object-contain" />
         </button>
         {x ? (
-          <div className="mt-2 flex flex-wrap items-center gap-2 text-xs">
+          <div className="mt-3 flex flex-wrap items-center gap-2 text-xs">
             <span
               className={cn(
-                'inline-flex items-center gap-1 rounded px-1.5 py-0.5 font-medium',
-                x.signed_by_customer ? 'bg-emerald-100 text-emerald-800' : 'bg-amber-100 text-amber-800',
+                'inline-flex items-center gap-1 rounded-full px-2 py-0.5 font-medium',
+                x.signed_by_customer ? 'bg-emerald-50 text-emerald-700' : 'bg-amber-50 text-amber-700',
               )}
             >
               <PenLineIcon className="size-3.5" />
               {x.signed_by_customer ? 'Signed by the customer' : 'No customer signature found'}
             </span>
-            <span className="rounded bg-slate-100 px-1.5 py-0.5 text-slate-700">Reading confidence {Math.round(x.confidence * 100)}%</span>
-            {sheet.model ? <span className="text-muted-foreground">read by {sheet.model}</span> : null}
+            <span className="inline-flex items-center rounded-full bg-slate-100 px-2 py-0.5 font-medium text-slate-700 tabular-nums">Reading confidence {Math.round(x.confidence * 100)}%</span>
+            {sheet.model ? <span className="text-slate-500">read by {sheet.model}</span> : null}
           </div>
         ) : null}
       </div>
 
       {/* ---------------------------------------------------------------- draft invoice */}
-      <div className="rounded-lg border bg-card p-4">
+      <div className="rounded-xl border border-slate-200 bg-white p-5 shadow-xs">
         {sheet.status === 'error' ? (
           <div>
-            <h3 className="text-sm font-semibold">This sheet could not be read</h3>
-            <div className="mt-2 rounded-md border border-red-200 bg-red-50 p-3 text-sm text-red-800" role="alert">
+            <h3 className="text-sm font-semibold text-slate-900">This sheet could not be read</h3>
+            <div className="mt-2 rounded-lg border border-red-200 bg-red-50 p-3 text-sm text-red-700" role="alert">
               {sheet.detail || 'The photo could not be read. Ask the technician to photograph the sheet again.'}
             </div>
           </div>
         ) : (
           <>
             <div className="flex flex-wrap items-center gap-2">
-              <h3 className="text-base font-semibold">
+              <h3 className="text-base font-semibold text-slate-900">
                 {sheet.status === 'approved' ? 'Invoice' : 'Draft invoice'}
-                {inv?.number ? <span className="ml-2 font-mono text-sm">{inv.number}</span> : null}
+                {inv?.number ? <span className="ml-2 font-mono text-sm font-normal text-slate-500">{inv.number}</span> : null}
               </h3>
               <StatusBadge status={sheet.status} />
               {sheet.status === 'approved' && sheet.approved_at ? (
-                <span className="text-xs text-muted-foreground">approved {when(sheet.approved_at)}</span>
+                <span className="text-xs text-slate-500">approved {when(sheet.approved_at)}</span>
               ) : null}
             </div>
 
@@ -239,29 +245,29 @@ function SheetDetail({
                 <button
                   type="button"
                   onClick={() => onOpenCustomer(sheet.match.customer_id!)}
-                  className="text-left text-base font-semibold text-indigo-700 hover:underline"
+                  className="text-left text-base font-semibold text-indigo-600 hover:underline"
                 >
                   {sheet.match.customer_name || sheet.match.customer_id}
                 </button>
               ) : (
-                <span className="text-base font-semibold text-amber-800">
-                  {x?.customer_name ? `“${x.customer_name}”: customer not found` : 'Customer not recognised'}
+                <span className="text-base font-semibold text-amber-700">
+                  {x?.customer_name ? `No customer found for “${x.customer_name}”` : 'Customer not recognised'}
                 </span>
               )}
-              {sheet.match.customer_id ? <span className="font-mono text-xs text-muted-foreground">{sheet.match.customer_id}</span> : null}
+              {sheet.match.customer_id ? <span className="font-mono text-xs text-slate-500">{sheet.match.customer_id}</span> : null}
               {(inv?.branch ?? sheet.match.branch) ? <BranchBadge branch={inv?.branch ?? sheet.match.branch} /> : null}
               {sheet.contract ? (
                 <span
                   className={cn(
-                    'rounded px-1.5 text-[11px] font-medium',
-                    sheet.contract.tier === 'Premium' ? 'bg-indigo-600 text-white' : 'bg-slate-200 text-slate-800',
+                    'inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-xs font-medium',
+                    sheet.contract.tier === 'Premium' ? 'bg-indigo-50 text-indigo-700' : 'bg-slate-100 text-slate-700',
                   )}
                   title={sheet.contract.id}
                 >
                   {sheet.contract.tier} <span className="font-mono opacity-80">{sheet.contract.id}</span>
                 </span>
               ) : (
-                <span className="rounded bg-slate-100 px-1.5 text-[11px] text-slate-600">no contract</span>
+                <span className="inline-flex items-center rounded-full bg-slate-50 px-2 py-0.5 text-xs font-medium text-slate-500 ring-1 ring-slate-200 ring-inset">no contract</span>
               )}
               {isDraft && sheet.match.customer_id && sheet.match.candidates.length > 0 ? (
                 <button type="button" onClick={() => setChanging((c) => !c)} className="ml-1 text-xs text-slate-500 underline hover:text-slate-900">
@@ -269,12 +275,17 @@ function SheetDetail({
                 </button>
               ) : null}
             </div>
-            {sheet.match.how ? <div className="mt-0.5 text-xs text-muted-foreground">Matched by: {sheet.match.how}</div> : null}
+            {sheet.match.how ? (
+              <div className="mt-1 flex items-center gap-2 text-xs">
+                <span className="font-medium text-slate-500">Matched by</span>
+                <span className="text-slate-700">{sheet.match.how}</span>
+              </div>
+            ) : null}
 
             {showCandidates ? (
-              <div className="mt-2 rounded-md border border-amber-200 bg-amber-50 p-2">
+              <div className="mt-3 rounded-lg border border-amber-200 bg-amber-50 p-3">
                 <div className="text-xs font-medium text-amber-900">
-                  {sheet.match.customer_id ? 'Pick the right customer:' : 'Pick the customer to price this sheet:'}
+                  {sheet.match.customer_id ? 'Pick the right customer' : 'Pick the customer to price this sheet'}
                 </div>
                 {sheet.match.candidates.length ? (
                   <div className="mt-1.5 flex flex-wrap gap-1.5">
@@ -284,11 +295,11 @@ function SheetDetail({
                         size="sm"
                         variant={c.id === sheet.match.customer_id ? 'default' : 'outline'}
                         disabled={busy !== null || c.id === sheet.match.customer_id}
-                        onClick={() => void run(`c:${c.id}`, () => api.jobsheetSetCustomer(sheet.id, c.id), 'Customer changed: invoice re-priced')}
+                        onClick={() => void run(`c:${c.id}`, () => api.jobsheetSetCustomer(sheet.id, c.id), 'Customer changed, invoice re-priced')}
                       >
                         {busy === `c:${c.id}` ? <Loader2Icon className="animate-spin" /> : null}
                         {c.name}
-                        {c.city ? <span className="opacity-70">· {c.city}</span> : null}
+                        {c.city ? <span className="font-normal opacity-60">{c.city}</span> : null}
                       </Button>
                     ))}
                   </div>
@@ -300,18 +311,18 @@ function SheetDetail({
 
             {/* visit */}
             {x ? (
-              <dl className="mt-3 grid grid-cols-[auto_1fr] gap-x-4 gap-y-1 rounded-md bg-slate-50 p-3 text-sm sm:grid-cols-[auto_1fr_auto_1fr]">
-                <dt className="text-muted-foreground">Visit date</dt>
-                <dd>{x.date ? fmtShortDate(x.date) : '—'}</dd>
-                <dt className="text-muted-foreground">Technician</dt>
-                <dd>{x.technician || '—'}</dd>
-                <dt className="text-muted-foreground">Equipment</dt>
-                <dd>{x.equipment || '—'}</dd>
-                <dt className="text-muted-foreground">Time on site</dt>
+              <dl className="mt-4 grid grid-cols-[auto_1fr] gap-x-4 gap-y-1.5 rounded-lg border border-slate-100 bg-slate-50 p-3 text-sm text-slate-700 sm:grid-cols-[auto_1fr_auto_1fr]">
+                <dt className="text-slate-500">Visit date</dt>
+                <dd>{x.date ? fmtShortDate(x.date) : <span className="text-slate-400">Not read</span>}</dd>
+                <dt className="text-slate-500">Technician</dt>
+                <dd>{x.technician || <span className="text-slate-400">Not read</span>}</dd>
+                <dt className="text-slate-500">Equipment</dt>
+                <dd>{x.equipment || <span className="text-slate-400">Not read</span>}</dd>
+                <dt className="text-slate-500">Time on site</dt>
                 <dd>
-                  {onSite ?? '—'}
+                  {onSite ?? <span className="text-slate-400">Not read</span>}
                   {x.arrival && x.departure ? (
-                    <span className="text-muted-foreground">
+                    <span className="text-slate-500">
                       {' '}
                       ({x.arrival} to {x.departure})
                     </span>
@@ -319,27 +330,27 @@ function SheetDetail({
                 </dd>
                 {x.visit_type ? (
                   <>
-                    <dt className="text-muted-foreground">Visit type</dt>
+                    <dt className="text-slate-500">Visit type</dt>
                     <dd>{x.visit_type.replace(/_/g, ' ')}</dd>
                   </>
                 ) : null}
                 {x.site_address || x.city ? (
                   <>
-                    <dt className="text-muted-foreground">Site</dt>
+                    <dt className="text-slate-500">Site</dt>
                     <dd>{[x.site_address, x.city].filter(Boolean).join(', ')}</dd>
                   </>
                 ) : null}
-                <dt className="text-muted-foreground">Work done</dt>
-                <dd className="sm:col-span-3">{x.work_done || '—'}</dd>
+                <dt className="text-slate-500">Work done</dt>
+                <dd className="sm:col-span-3">{x.work_done || <span className="text-slate-400">Not read</span>}</dd>
               </dl>
             ) : null}
 
             {/* lines */}
             {inv ? (
               <>
-                <table className="mt-3 w-full text-sm">
-                  <thead className="text-left text-xs text-muted-foreground">
-                    <tr className="border-b">
+                <table className="mt-4 w-full text-sm">
+                  <thead className="text-left text-xs text-slate-500">
+                    <tr className="border-b border-slate-200">
                       <th className="py-1 font-medium">Line</th>
                       <th className="py-1 text-right font-medium">Qty</th>
                       <th className="py-1 text-right font-medium">Unit price</th>
@@ -347,29 +358,29 @@ function SheetDetail({
                       <th className="py-1 text-right font-medium">Billed</th>
                     </tr>
                   </thead>
-                  <tbody className="divide-y">
+                  <tbody className="divide-y divide-slate-100">
                     {inv.lines.map((l, i) => (
-                      <tr key={i} className="align-top">
-                        <td className="py-1.5 pr-2">
+                      <tr key={i} className="align-top hover:bg-slate-50">
+                        <td className="py-2 pr-2">
                           <span className={cn(l.covered && 'text-slate-400 line-through')}>{l.label}</span>
                           {l.covered ? (
-                            <span className="ml-2 inline-flex items-center rounded bg-emerald-100 px-1.5 text-[11px] font-medium whitespace-nowrap text-emerald-800">
+                            <span className="ml-2 inline-flex items-center rounded-full bg-emerald-50 px-2 py-0.5 text-xs font-medium whitespace-nowrap text-emerald-700">
                               covered by contract
                             </span>
                           ) : null}
-                          {l.note ? <div className="text-xs text-muted-foreground">{l.note}</div> : null}
+                          {l.note ? <div className="text-xs text-slate-500">{l.note}</div> : null}
                         </td>
-                        <td className={cn('py-1.5 pr-2 text-right whitespace-nowrap', l.covered && 'text-slate-400')}>
+                        <td className={cn('py-2 pr-2 text-right whitespace-nowrap tabular-nums', l.covered && 'text-slate-400')}>
                           {l.qty} {l.unit}
                         </td>
-                        <td className={cn('py-1.5 pr-2 text-right whitespace-nowrap', l.covered && 'text-slate-400')}>{fmtEur(l.unit_price)}</td>
-                        <td className={cn('py-1.5 pr-2 text-right whitespace-nowrap', l.covered && 'text-slate-400 line-through')}>{fmtEur(l.amount)}</td>
-                        <td className={cn('py-1.5 text-right font-medium whitespace-nowrap', l.covered && 'text-emerald-700')}>{fmtEur(l.billed)}</td>
+                        <td className={cn('py-2 pr-2 text-right whitespace-nowrap tabular-nums', l.covered && 'text-slate-400')}>{fmtEur(l.unit_price)}</td>
+                        <td className={cn('py-2 pr-2 text-right whitespace-nowrap tabular-nums', l.covered && 'text-slate-400 line-through')}>{fmtEur(l.amount)}</td>
+                        <td className={cn('py-2 text-right font-medium whitespace-nowrap tabular-nums', l.covered && 'text-emerald-700')}>{fmtEur(l.billed)}</td>
                       </tr>
                     ))}
                     {inv.lines.length === 0 ? (
                       <tr>
-                        <td colSpan={5} className="py-2 text-muted-foreground">
+                        <td colSpan={5} className="py-2 text-slate-500">
                           No billable line was found on this sheet.
                         </td>
                       </tr>
@@ -377,26 +388,26 @@ function SheetDetail({
                   </tbody>
                 </table>
 
-                <div className="mt-2 flex justify-end border-t pt-2">
-                  <dl className="grid w-full max-w-xs grid-cols-[1fr_auto] gap-x-6 gap-y-0.5 text-sm">
-                    <dt className="text-muted-foreground">Total excl. VAT</dt>
+                <div className="mt-2 flex justify-end border-t border-slate-200 pt-3">
+                  <dl className="grid w-full max-w-xs grid-cols-[1fr_auto] gap-x-6 gap-y-1 text-sm tabular-nums">
+                    <dt className="text-slate-500">Total excl. VAT</dt>
                     <dd className="text-right">{fmtEur(inv.total_ht)}</dd>
-                    <dt className="text-muted-foreground">VAT 20%</dt>
+                    <dt className="text-slate-500">VAT 20%</dt>
                     <dd className="text-right">{fmtEur(inv.vat)}</dd>
-                    <dt className="text-base font-semibold">Total incl. VAT</dt>
-                    <dd className="text-right text-base font-semibold">{fmtEur(inv.total_ttc)}</dd>
+                    <dt className="text-base font-semibold text-slate-900">Total incl. VAT</dt>
+                    <dd className="text-right text-base font-semibold text-slate-900">{fmtEur(inv.total_ttc)}</dd>
                     <dt className="mt-1 text-emerald-700">Covered by contract</dt>
                     <dd className="mt-1 text-right font-medium text-emerald-700">{fmtEur(inv.covered_ht)}</dd>
                   </dl>
                 </div>
 
-                <p className="mt-3 rounded-md border border-indigo-200 bg-indigo-50 p-2.5 text-sm text-indigo-900">
-                  <span className="font-semibold">Contract rule applied: </span>
+                <div className="mt-4 rounded-lg border border-indigo-100 bg-indigo-50 p-3 text-sm text-indigo-900">
+                  <div className="mb-0.5 text-xs font-medium text-indigo-600">Contract rule applied</div>
                   {inv.rule_summary}
-                </p>
+                </div>
               </>
             ) : (
-              <p className="mt-3 rounded-md bg-slate-50 p-3 text-sm text-muted-foreground">
+              <p className="mt-4 rounded-lg bg-slate-50 p-3 text-sm text-slate-500">
                 {sheet.match.customer_id ? 'No invoice could be priced from this sheet.' : 'Pick the customer above to price this sheet.'}
               </p>
             )}
@@ -404,7 +415,7 @@ function SheetDetail({
         )}
 
         {sheet.warnings.length ? (
-          <ul className="mt-3 space-y-1 rounded-md border border-amber-200 bg-amber-50 p-2.5 text-sm text-amber-900">
+          <ul className="mt-3 space-y-1.5 rounded-lg border border-amber-200 bg-amber-50 p-3 text-sm text-amber-800">
             {sheet.warnings.map((w, i) => (
               <li key={i} className="flex gap-1.5">
                 <AlertTriangleIcon className="mt-0.5 size-4 shrink-0" />
@@ -415,7 +426,7 @@ function SheetDetail({
         ) : null}
 
         {isDraft ? (
-          <div className="mt-4 flex flex-wrap items-center gap-2">
+          <div className="mt-5 flex flex-wrap items-center gap-2 border-t border-slate-100 pt-4">
             <Button
               disabled={busy !== null || !inv}
               onClick={() => void run('approve', () => api.jobsheetApprove(sheet.id), 'Invoice approved')}
@@ -428,10 +439,10 @@ function SheetDetail({
               {busy === 'reject' ? <Loader2Icon className="animate-spin" /> : <XIcon />}
               Reject
             </Button>
-            <span className="text-xs text-muted-foreground">Nothing is invoiced until the office approves.</span>
+            <span className="text-xs text-slate-500">Nothing is invoiced until the office approves.</span>
           </div>
         ) : sheet.status === 'approved' ? (
-          <div className="mt-4 flex items-center gap-2 rounded-md border border-emerald-200 bg-emerald-50 p-2.5 text-sm text-emerald-900">
+          <div className="mt-4 flex items-center gap-2 rounded-lg border border-emerald-200 bg-emerald-50 p-3 text-sm text-emerald-800">
             <CheckIcon className="size-4" />
             <span>
               <span className="font-semibold">Approved.</span>
@@ -445,8 +456,8 @@ function SheetDetail({
             </span>
           </div>
         ) : sheet.status === 'rejected' ? (
-          <div className="mt-4 rounded-md border bg-slate-50 p-2.5 text-sm text-slate-700">
-            Rejected: no invoice was created from this sheet.{sheet.detail ? ` ${sheet.detail}` : ''}
+          <div className="mt-4 rounded-lg border border-slate-200 bg-slate-50 p-3 text-sm text-slate-700">
+            <span className="font-semibold">Rejected.</span> No invoice was created from this sheet.{sheet.detail ? ` ${sheet.detail}` : ''}
           </div>
         ) : null}
       </div>

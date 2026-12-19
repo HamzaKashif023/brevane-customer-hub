@@ -96,14 +96,14 @@ def answer(store: Store, form: dict) -> str:
     cid = ev["customer_id"] if ev else None
     if not cid or cid not in store.cust:
         if ev:
-            CALLS.set_ai(ev["id"], "AI agent: caller not recognised, handed to a rep")
+            CALLS.set_ai(ev["id"], "AI agent did not recognise the caller, handed to a rep")
             CALLS.hand_over(ev["id"], "Number not in any customer file")
         return _xml(_say("Hello, you have reached Brévane. All our colleagues are busy and we could not find your number "
                          "in our files. A colleague will call you back within the hour. Goodbye.") + "<Hangup/>")
     ctx = _context(store, cid)
     with _lock:
         _sessions[sid] = {"event_id": ev["id"], "customer_id": cid, "ctx": ctx, "turns": []}
-    CALLS.set_ai(ev["id"], "AI agent picked up: listening")
+    CALLS.set_ai(ev["id"], "AI agent picked up and is listening")
     name = _first_name(ctx.get("contact"))
     hello = (f"Hello{(' ' + name) if name else ''}, you have reached Brévane. All our colleagues are busy, so I am the "
              f"virtual assistant, and I have your file for {ctx.get('customer_name')} in front of me. How can I help?")
@@ -151,7 +151,7 @@ def turn(store: Store, form: dict) -> str:
     heard = (form.get("SpeechResult") or "").strip()
     if heard:
         _log(sid, "Customer", heard)
-        CALLS.set_ai(s["event_id"], f"AI agent on the call. Caller said: “{heard[:120]}”")
+        CALLS.set_ai(s["event_id"], f"AI agent on the call. Caller said “{heard[:120]}”")
     else:
         s["silences"] = s.get("silences", 0) + 1
         if s["silences"] >= 2:
@@ -170,10 +170,10 @@ def turn(store: Store, form: dict) -> str:
     _log(sid, "Agent", say)
     user_turns = sum(1 for w, _ in s["turns"] if w == "Customer")
     if d["agreed_change"]:
-        CALLS.set_ai(s["event_id"], "AI agent: caller agreed a change, updating the board")
+        CALLS.set_ai(s["event_id"], "AI agent is updating the board, the caller agreed a change")
         return _xml(_say(say) + '<Redirect method="POST">/api/voice/finish</Redirect>')
     if d["hand_over"] or user_turns >= MAX_TURNS:
-        CALLS.hand_over(s["event_id"], f"AI agent handed over: {_last_customer(s)[:140]}")
+        CALLS.hand_over(s["event_id"], f"AI agent handed over. {_last_customer(s)[:140]}")
         return _xml(_say(say) + "<Hangup/>")
     if d["end_call"]:
         CALLS.set_ai(s["event_id"], "AI agent answered the caller and closed the call", done=True)
@@ -207,10 +207,10 @@ def finish(store: Store, form: dict) -> str:
     d = rec.get("decision") or {}
     if st == "applied":
         when = f"{_say_date(d['date'])}, {SLOT_WORDS.get(d['slot'], d['slot'])}"
-        CALLS.set_ai(s["event_id"], f"AI agent updated job {d.get('job_id')}: {when}. Confirmation email on its way.", done=True)
+        CALLS.set_ai(s["event_id"], f"AI agent updated job {d.get('job_id')}, {when}. Confirmation email on its way.", done=True)
         msg = f"Done. Your visit is booked for {when}. You will get a confirmation email in a moment. Thank you for calling Brévane, goodbye."
     elif st == "needs_review":
-        CALLS.set_ai(s["event_id"], "AI agent: change waiting for a rep to approve", done=True)
+        CALLS.set_ai(s["event_id"], "AI agent left the change waiting for a rep to approve", done=True)
         msg = "Thank you. A colleague will check this booking and confirm it by email shortly. Goodbye."
     else:
         CALLS.hand_over(s["event_id"], f"AI agent could not apply the change ({rec.get('detail') or st or 'no decision'})")

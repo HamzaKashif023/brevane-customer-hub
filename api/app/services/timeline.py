@@ -53,11 +53,11 @@ def fmt_date(iso: str | None) -> str | None:
 
 
 def fmt_slot(slot: str | None) -> str | None:
-    """'8:00-10:00' -> '08:00–10:00'."""
+    """'8:00-10:00' -> '08:00-10:00'."""
     m = re.match(r"^(\d{1,2}):(\d{2})-(\d{1,2}):(\d{2})$", slot or "")
     if not m:
         return slot or None
-    return f"{int(m.group(1)):02d}:{m.group(2)}–{int(m.group(3)):02d}:{m.group(4)}"
+    return f"{int(m.group(1)):02d}:{m.group(2)}-{int(m.group(3)):02d}:{m.group(4)}"
 
 
 def _quote(text: str | None, n: int = 180) -> str:
@@ -133,59 +133,59 @@ def build_message(step: str, state: str, ctx: dict) -> dict:
     origin_d = fmt_date(ctx["origin_date"])
 
     if step == "part_ordered":
-        subject = f"{name} – part ordered for {equip}"
+        subject = f"{name}, part ordered for {equip}"
         lines = [
             f"Following our technician's visit{(' on ' + origin_d) if origin_d else ''} to service {equip}, "
-            f"a replacement part is needed: {part_txt or 'part to be ordered'}.",
+            f"a replacement part is needed ({part_txt or 'part to be ordered'}).",
             "This part has now been ordered. We will get back to you as soon as it arrives to arrange an appointment.",
         ]
-        sms = f"Brévane: the part for your {equip_s} ({part['ref'] if part else ''}) has been ordered. We'll contact you once it arrives. Ref {job_id}"
+        sms = f"Brévane here. The part for your {equip_s} ({part['ref'] if part else ''}) has been ordered. We'll contact you once it arrives. Ref {job_id}"
     elif step == "part_arrived" and state == "current":
-        subject = f"{name} – your part is on its way"
+        subject = f"{name}, your part is on its way"
         lines = [
-            f"We are waiting for delivery of the part needed to repair {equip}: {part_txt or 'part on order'}.",
+            f"We are waiting for delivery of the part needed to repair {equip} ({part_txt or 'part on order'}).",
             "As soon as it arrives, we will contact you to set a date for our technician's return visit.",
             "We apologise for the delay and thank you for your patience.",
         ]
-        sms = f"Brévane: we're waiting for the part for your {equip_s}. We'll call you as soon as it arrives to book the visit. Ref {job_id}"
+        sms = f"Brévane here. We're waiting for the part for your {equip_s}. We'll call you as soon as it arrives to book the visit. Ref {job_id}"
     elif step == "part_arrived":
-        subject = f"{name} – your part has arrived"
+        subject = f"{name}, your part has arrived"
         lines = [
-            f"Good news: the part {part_txt or ''} has arrived.".replace("  ", " "),
+            f"Good news, the part {part_txt or ''} has arrived.".replace("  ", " "),
             f"{tech_txt} will come back {when} to complete the repair of {equip}.",
         ]
-        sms = f"Brévane: the part for your {equip_s} has arrived. Technician returns {when}. Ref {job_id}"
+        sms = f"Brévane here. The part for your {equip_s} has arrived. Technician returns {when}. Ref {job_id}"
     elif step == "visit_booked":
         kind = ctx["type_label"].lower()
         kind = kind if "visit" in kind else f"{kind} visit"
         moved = ctx.get("rescheduled")
-        subject = f"{name} – visit {'moved to' if moved else 'booked'} {('' if moved else 'for ') + d if d else ''}".strip()
+        subject = f"{name}, visit {'moved to' if moved else 'booked'} {('' if moved else 'for ') + d if d else ''}".strip()
         lines = [
             (f"As agreed on the phone, your {kind} for {equip} has been moved to {when}." if moved
              else f"We have booked a {kind} for {equip} {when}."),
             f"It will be carried out by {tech} from our technical team." if tech else "",
             "Please make sure the equipment is accessible. If this time no longer suits you, simply reply to this message.",
         ]
-        sms = f"Brévane: visit for your {equip_s} booked {when}{(' with ' + tech) if tech else ''}. Ref {job_id}"
+        sms = f"Brévane here. Visit for your {equip_s} booked {when}{(' with ' + tech) if tech else ''}. Ref {job_id}"
     elif step == "technician_on_way":
-        subject = f"{name} – your technician is on the way"
+        subject = f"{name}, your technician is on the way"
         lines = [
             f"{tech_txt} is on the way or already on site for the work on {equip}"
             f"{(' scheduled ' + when) if d else ''}.",
             "Please make sure they can access the equipment.",
         ]
-        sms = f"Brévane: {tech or 'our technician'} is on the way or on site for your {equip_s} ({s or 'today'}). Ref {job_id}"
+        sms = f"Brévane here. {tech or 'Our technician'} is on the way or on site for your {equip_s} ({s or 'today'}). Ref {job_id}"
     else:  # job_done
-        subject = f"{name} – job completed"
+        subject = f"{name}, job completed"
         lines = [
             f"The work on {equip} is complete.",
             "You will receive the visit report shortly. Please don't hesitate to contact us if you notice any problem.",
         ]
-        sms = f"Brévane: the work on your {equip_s} is complete. Thank you for your trust. Ref {job_id}"
+        sms = f"Brévane here. The work on your {equip_s} is complete. Thank you for your trust. Ref {job_id}"
 
     body = "Hello,\n\n" + f"We are contacting you about your business, {name}.\n\n" \
         + "\n".join(x for x in lines if x) \
-        + f"\n\nYour job reference: {job_id}\n\nKind regards,\n{SIGNATURE}"
+        + f"\n\nYour job reference is {job_id}\n\nKind regards,\n{SIGNATURE}"
     return {"subject": subject, "email_body": body, "sms": _sms(sms)}
 
 
@@ -212,8 +212,8 @@ def timeline(store: Store, job_id: str) -> dict | None:
         ev = next((e for e in reversed(events) if e["action"] in actions), None)
         if not ev:
             return None
-        why = f" — {ev['reason']}" if ev.get("reason") else ""
-        return (f"Live board change #{ev['id']} at {ev['at'][11:16]} by {ev['source_label']}: {ev['action_label']}"
+        why = f". {ev['reason']}" if ev.get("reason") else ""
+        return (f"Live board change #{ev['id']} at {ev['at'][11:16]} by {ev['source_label']}, {ev['action_label']}"
                 f" (status {ev['before']['status']} → {ev['after']['status']}){why}")
     slot_start = (j["creneau_prevu"] or "").split("-")[0]
 
@@ -235,38 +235,38 @@ def timeline(store: Store, job_id: str) -> dict | None:
         # part_ordered
         if origin:
             add("part_ordered", "done", origin["date"],
-                f"Visit report {origin['id']} of {origin['date']} ({origin['source']}, field {origin['field']}): "
+                f"Visit report {origin['id']} of {origin['date']} ({origin['source']}, field {origin['field']}) says "
                 f"« {_quote(origin['summary'])} »")
         else:
             add("part_ordered", "upcoming", None, None)
         # part_arrived
         stock_txt = ""
         if part and (part["stock_paris"] is not None or part["stock_lyon"] is not None):
-            stock_txt = (f" — Store stock (stock/stock_magasins.csv): Gennevilliers {part['stock_paris']}, "
+            stock_txt = (f". Store stock (stock/stock_magasins.csv) Gennevilliers {part['stock_paris']}, "
                          f"Vénissieux {part['stock_lyon']}")
         if live("part_received", "book_visit"):
             add("part_arrived", "done", None, live("part_received", "book_visit"))
         elif status == "en_attente_piece":
             add("part_arrived", "current", None,
-                f"{src}: statut = en_attente_piece; dispatch note: « {_quote(note)} »{stock_txt}")
+                f"{src} statut = en_attente_piece; dispatch note « {_quote(note)} »{stock_txt}")
         elif booked and RECEIVED_RE.search(note or ""):
-            add("part_arrived", "done", None, f"Dispatch note ({src}): « {_quote(note)} »")
+            add("part_arrived", "done", None, f"Dispatch note ({src}) « {_quote(note)} »")
         else:
             add("part_arrived", "upcoming", None, None)
 
     # visit_booked
     if booked:
         add("visit_booked", "done", f"{j['date_prevue']}T{slot_start}" if slot_start else j["date_prevue"],
-            live("book_visit", "reschedule") or f"{src}: statut = {status}, date_prevue {j['date_prevue']}, creneau_prevu {j['creneau_prevu']}, "
+            live("book_visit", "reschedule") or f"{src} statut = {status}, date_prevue {j['date_prevue']}, creneau_prevu {j['creneau_prevu']}, "
             f"technicien {j['technicien']}")
     else:
         add("visit_booked", "upcoming", None,
-            f"{src}: statut = {status} — date_prevue {j['date_prevue']} is filled in but not confirmed until the part is received")
+            f"{src} statut = {status}. date_prevue {j['date_prevue']} is filled in but not confirmed until the part is received")
     # technician_on_way
     if live("technician_on_way"):
         add("technician_on_way", "done", j["date_prevue"], live("technician_on_way"))
     elif status in ("en_cours", "terminee"):
-        add("technician_on_way", "done", j["date_prevue"], f"{src}: statut = en_cours; dispatch note: « {_quote(note)} »")
+        add("technician_on_way", "done", j["date_prevue"], f"{src} statut = en_cours; dispatch note « {_quote(note)} »")
     else:
         add("technician_on_way", "upcoming", None, None)
     # job_done

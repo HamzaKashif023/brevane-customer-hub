@@ -146,7 +146,7 @@ def dial() -> dict:
     try:
         r = httpx.post(incoming_url(), data=form, timeout=20.0)
     except httpx.HTTPError as e:
-        raise PhoneError(502, f"The call workflow did not answer: {type(e).__name__}.")
+        raise PhoneError(502, f"The call workflow did not answer ({type(e).__name__}).")
     if r.status_code >= 400:
         raise PhoneError(502, f"The call workflow returned HTTP {r.status_code}.")
     events = [e for e in CALLS.list(before - 1)]

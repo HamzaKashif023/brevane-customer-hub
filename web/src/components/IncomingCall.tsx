@@ -91,7 +91,7 @@ export function IncomingCall() {
   const close = (id: number) => setCards((prev) => prev.filter((c) => c.id !== id))
 
   return (
-    <div className="pointer-events-none fixed top-14 right-4 z-50 flex w-[380px] max-w-[calc(100vw-2rem)] flex-col gap-3">
+    <div className="pointer-events-none fixed top-16 right-4 z-50 flex w-[380px] max-w-[calc(100vw-2rem)] flex-col gap-3">
       {cards.map((ev) => (
         <CallCard key={ev.id} ev={ev} onClose={() => close(ev.id)} line={rep.line} onHangUp={rep.hangUp} />
       ))}
@@ -109,11 +109,11 @@ function CallCard({ ev, onClose, line, onHangUp }: { ev: CallEvent; onClose: () 
   return (
     <div
       className={cn(
-        'pointer-events-auto animate-in fade-in slide-in-from-right-8 duration-300 overflow-hidden rounded-xl border-2 bg-white shadow-2xl',
-        missed ? 'border-red-500' : 'border-emerald-500',
+        'pointer-events-auto animate-in fade-in slide-in-from-right-8 duration-300 overflow-hidden rounded-xl border bg-white shadow-xl ring-1 ring-black/5',
+        missed ? 'border-red-300' : 'border-emerald-300',
       )}
     >
-      <div className={cn('flex items-center gap-3 px-3 py-2 text-white', missed ? 'bg-red-600' : answered ? 'bg-emerald-700' : 'bg-emerald-600')}>
+      <div className={cn('flex items-center gap-3 px-4 py-3 text-white', missed ? 'bg-red-600' : answered ? 'bg-emerald-700' : 'bg-emerald-600')}>
         <span className="relative flex size-9 shrink-0 items-center justify-center">
           {!missed && !answered && <span className="absolute inline-flex size-full animate-ping rounded-full bg-white/40" />}
           <span className={cn('relative flex size-9 items-center justify-center rounded-full bg-white', missed ? 'text-red-600' : 'text-emerald-700')}>
@@ -132,8 +132,9 @@ function CallCard({ ev, onClose, line, onHangUp }: { ev: CallEvent; onClose: () 
                     ? 'Handled by AI agent'
                     : answered
                       ? 'In call'
-                      : 'Incoming call: AI agent picks up if nobody answers'}
+                      : 'Incoming call'}
           </div>
+          {!missed && !answered && <div className="text-[11px] text-white/80">AI agent picks up if nobody answers</div>}
           <div className="truncate font-mono text-base">{ev.phone_display || 'Hidden number'}</div>
         </div>
         <button type="button" onClick={onClose} className="rounded p-1 hover:bg-white/20" aria-label="Close">
@@ -141,9 +142,9 @@ function CallCard({ ev, onClose, line, onHangUp }: { ev: CallEvent; onClose: () 
         </button>
       </div>
 
-      <div className="space-y-2 p-3">
+      <div className="space-y-3 p-4">
         {missed && (
-          <div className="rounded-md border border-red-200 bg-red-50 p-2 text-xs text-red-900">
+          <div className="rounded-lg border border-red-200 bg-red-50 p-2.5 text-xs text-red-700">
             The caller hung up after {ev.ring_seconds ?? 0} s, before anyone answered. Added to the callback list with an
             instant text.{' '}
             <button
@@ -160,7 +161,7 @@ function CallCard({ ev, onClose, line, onHangUp }: { ev: CallEvent; onClose: () 
         )}
         {(ai || handover) && <AiStatus ev={ev} />}
         {ev.state === 'answered' && line === 'talking' && (
-          <div className="flex items-center gap-2 rounded-md border border-emerald-300 bg-emerald-50 p-2 text-xs text-emerald-950">
+          <div className="flex items-center gap-2 rounded-lg border border-emerald-200 bg-emerald-50 p-2.5 text-xs text-emerald-800">
             <span className="relative flex size-2.5">
               <span className="absolute inline-flex size-full animate-ping rounded-full bg-emerald-400 opacity-75" />
               <span className="relative inline-flex size-2.5 rounded-full bg-emerald-600" />
@@ -172,21 +173,23 @@ function CallCard({ ev, onClose, line, onHangUp }: { ev: CallEvent; onClose: () 
           </div>
         )}
         {ev.state === 'answered' && line === 'ready' && answering && (
-          <p className="text-xs text-muted-foreground">Connecting the caller to this computer…</p>
+          <p className="text-xs text-slate-500">Connecting the caller to this computer…</p>
         )}
-        <div className="flex flex-wrap items-center gap-1.5 text-[11px]">
+        <div className="flex flex-wrap items-center gap-2 text-xs">
           {ev.match && (
-            <span className="rounded bg-slate-100 px-1.5 py-0.5 text-slate-700">
-              Matched by: {ev.match === 'demo stand-in' ? 'linked number' : ev.match}
+            <span className="inline-flex items-center gap-1.5 rounded-full bg-slate-100 px-2 py-0.5">
+              <span className="text-slate-500">Matched by</span>
+              <span className="font-medium text-slate-700">{ev.match === 'demo stand-in' ? 'linked number' : ev.match}</span>
             </span>
           )}
-          {callTime(ev.at) && <span className="ml-auto text-muted-foreground">at {callTime(ev.at)}</span>}
+          {callTime(ev.at) && <span className="ml-auto text-slate-500 tabular-nums">at {callTime(ev.at)}</span>}
         </div>
 
         {unknown ? (
-          <div className="space-y-2 rounded-md bg-slate-50 p-2 text-sm">
-            <p>Unknown number — create a customer file?</p>
-            <p className="text-xs text-muted-foreground">
+          <div className="space-y-1 rounded-lg bg-slate-50 p-3 text-sm">
+            <p className="font-semibold text-slate-900">Unknown number</p>
+            <p className="text-slate-700">Create a customer file?</p>
+            <p className="text-xs text-slate-500">
               No customer matches this number in Sellsy/Sage (Paris), EBP (Lyon) or the Aircall history.
             </p>
           </div>
@@ -260,7 +263,7 @@ function AiStatus({ ev }: { ev: CallEvent }) {
   }, [ev.id, live, ev.ai_status])
   const handover = ev.state === 'handover'
   return (
-    <div className={cn('space-y-1.5 rounded-md border p-2 text-xs', handover ? 'border-amber-300 bg-amber-50 text-amber-950' : 'border-indigo-200 bg-indigo-50 text-indigo-950')}>
+    <div className={cn('space-y-2 rounded-lg border p-2.5 text-xs', handover ? 'border-amber-200 bg-amber-50 text-amber-800' : 'border-indigo-200 bg-indigo-50 text-indigo-800')}>
       <div className="flex items-center gap-1.5 font-medium">
         <BotIcon className="size-3.5" />
         {ev.ai_status || 'AI agent on the call'}
@@ -271,10 +274,11 @@ function AiStatus({ ev }: { ev: CallEvent }) {
         </button>
       )}
       {turns.length > 0 && (
-        <ul className="max-h-40 space-y-0.5 overflow-y-auto">
+        <ul className="max-h-40 space-y-1.5 overflow-y-auto">
           {turns.slice(-6).map((t, i) => (
             <li key={i}>
-              <span className="font-semibold">{t.who === 'Agent' ? 'AI agent' : 'Caller'}:</span> {t.text}
+              <div className="text-[10px] font-semibold tracking-wide uppercase opacity-70">{t.who === 'Agent' ? 'AI agent' : 'Caller'}</div>
+              <div>{t.text}</div>
             </li>
           ))}
         </ul>
@@ -309,10 +313,10 @@ function CallerCard({
   }, [customerId])
 
   const header = (
-    <div className="flex items-center gap-1.5">
-      <span className="truncate text-base font-semibold">{data?.customer.name || fallbackName || customerId}</span>
+    <div className="flex items-center gap-2">
+      <span className="truncate text-base font-semibold text-slate-900">{data?.customer.name || fallbackName || customerId}</span>
       <BranchBadge branch={data?.customer.branch ?? fallbackBranch} />
-      <span className="ml-auto font-mono text-[11px] text-muted-foreground">{customerId}</span>
+      <span className="ml-auto shrink-0 font-mono text-[11px] whitespace-nowrap text-slate-500">{customerId}</span>
     </div>
   )
 
@@ -320,7 +324,8 @@ function CallerCard({
     return (
       <div className="space-y-1">
         {header}
-        <p className="text-xs text-red-700">Customer file unavailable: {error}</p>
+        <p className="text-xs font-medium text-red-700">Customer file unavailable</p>
+        <p className="text-xs text-red-700">{error}</p>
       </div>
     )
   if (!data)
@@ -343,15 +348,21 @@ function CallerCard({
   const calls = (data.calls ?? []).slice(0, 2)
 
   return (
-    <div className="space-y-2 text-xs">
+    <div className="space-y-2.5 text-xs text-slate-700">
       {header}
       <CustomerWarnings customerId={customerId} compact />
-      <div className="text-muted-foreground">
+      <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-slate-500">
         {contract ? (
           <>
-            Contract <span className="font-medium text-foreground">{contract.tier || contract.id}</span>
-            {contract.status && ` · ${contractStatusLabel(contract.status)}`}
-            {contract.end && ` · until ${fmtShortDate(contract.end)}`}
+            <span>
+              Contract <span className="font-medium text-slate-900">{contract.tier || contract.id}</span>
+            </span>
+            {contract.status && (
+              <span className="inline-flex items-center rounded-full bg-slate-100 px-2 py-0.5 font-medium text-slate-700">
+                {contractStatusLabel(contract.status)}
+              </span>
+            )}
+            {contract.end && <span>until {fmtShortDate(contract.end)}</span>}
           </>
         ) : (
           'No maintenance contract'
@@ -360,15 +371,15 @@ function CallerCard({
 
       <div
         className={cn(
-          'rounded-md border px-2 py-1',
-          overdue > 0 ? 'border-red-300 bg-red-50 text-red-900' : unpaid > 0 ? 'border-amber-200 bg-amber-50 text-amber-900' : 'border-emerald-200 bg-emerald-50 text-emerald-900',
+          'flex flex-wrap items-center gap-x-3 gap-y-0.5 rounded-lg border px-2.5 py-1.5',
+          overdue > 0 ? 'border-red-200 bg-red-50 text-red-700' : unpaid > 0 ? 'border-amber-200 bg-amber-50 text-amber-800' : 'border-emerald-200 bg-emerald-50 text-emerald-700',
         )}
       >
         {unpaid > 0 ? (
           <>
-            <span className="font-medium">{unpaid} unpaid invoice{unpaid > 1 ? 's' : ''}</span> ·{' '}
-            {fmtEur(inv?.unpaid_total_ttc ?? 0)} incl. VAT
-            {overdue > 0 && <span className="font-semibold"> · {overdue} overdue</span>}
+            <span className="font-medium">{unpaid} unpaid invoice{unpaid > 1 ? 's' : ''}</span>
+            <span>{fmtEur(inv?.unpaid_total_ttc ?? 0)} incl. VAT</span>
+            {overdue > 0 && <span className="ml-auto font-semibold">{overdue} overdue</span>}
           </>
         ) : (
           'No unpaid invoices'
@@ -376,9 +387,9 @@ function CallerCard({
       </div>
 
       <div>
-        <div className="mb-0.5 font-medium text-muted-foreground">Open jobs</div>
+        <div className="mb-1 text-[11px] font-medium tracking-wide text-slate-500 uppercase">Open jobs</div>
         {jobs.length === 0 ? (
-          <p className="text-muted-foreground">None</p>
+          <p className="text-slate-500">None</p>
         ) : (
           <ul className="space-y-0.5">
             {jobs.map((j) => (
@@ -389,11 +400,11 @@ function CallerCard({
                     goto(`/schedule/${encodeURIComponent(j.id)}`)
                     onNavigate()
                   }}
-                  className="flex w-full items-center gap-1.5 rounded px-1 py-0.5 text-left hover:bg-muted"
+                  className="flex w-full items-center gap-1.5 rounded px-1 py-0.5 text-left hover:bg-slate-50"
                 >
                   <span className="font-mono">{j.id}</span>
                   <JobStatusBadge status={j.status} label={j.status_label} />
-                  <span className="truncate text-muted-foreground">{fmtShortDate(j.date)}</span>
+                  <span className="truncate text-slate-500">{fmtShortDate(j.date)}</span>
                   <ArrowRightIcon className="ml-auto size-3 shrink-0 text-indigo-600" />
                 </button>
               </li>
@@ -404,13 +415,13 @@ function CallerCard({
 
       {emails.length > 0 && (
         <div>
-          <div className="mb-0.5 font-medium text-muted-foreground">Recent emails</div>
+          <div className="mb-1 text-[11px] font-medium tracking-wide text-slate-500 uppercase">Recent emails</div>
           <ul className="space-y-0.5">
             {emails.map((m) => (
               <li key={m.id} className="flex items-center gap-1.5">
-                <MailIcon className="size-3 shrink-0 text-muted-foreground" />
+                <MailIcon className="size-3 shrink-0 text-slate-500" />
                 <span className="truncate">{m.subject || '(no subject)'}</span>
-                <span className="ml-auto shrink-0 text-muted-foreground">{fmtShortDate(m.datetime)}</span>
+                <span className="ml-auto shrink-0 text-slate-500">{fmtShortDate(m.datetime)}</span>
               </li>
             ))}
           </ul>
@@ -419,7 +430,7 @@ function CallerCard({
 
       {calls.length > 0 && (
         <div>
-          <div className="mb-0.5 font-medium text-muted-foreground">Recent calls</div>
+          <div className="mb-1 text-[11px] font-medium tracking-wide text-slate-500 uppercase">Recent calls</div>
           <ul className="space-y-0.5">
             {calls.map((c, i) => (
               <li key={`${c.datetime}-${i}`} className="flex items-center gap-1.5">
@@ -429,7 +440,7 @@ function CallerCard({
                   <PhoneIncomingIcon className="size-3 shrink-0 text-emerald-600" />
                 )}
                 <span className="truncate">{c.reason || c.queue || 'Call'}</span>
-                <span className="ml-auto shrink-0 text-muted-foreground">{fmtShortDate(c.datetime)}</span>
+                <span className="ml-auto shrink-0 text-slate-500">{fmtShortDate(c.datetime)}</span>
               </li>
             ))}
           </ul>
@@ -468,10 +479,10 @@ export function SimulateCallButton({
     setBusy(true)
     try {
       const r = await api.callsSimulate(customerId)
-      if (r.ok) toast.info('Call placed: the caller card will appear in a moment.')
-      else toast.error(`Call refused: ${r.detail ?? 'unexpected response from the server'}`)
+      if (r.ok) toast.info('Call placed', { description: 'The caller card will appear in a moment.' })
+      else toast.error('Call refused', { description: r.detail ?? 'Unexpected response from the server' })
     } catch (e) {
-      toast.error(`Call failed: ${e instanceof Error ? e.message : String(e)}`)
+      toast.error('Call failed', { description: e instanceof Error ? e.message : String(e) })
     } finally {
       setBusy(false)
     }
@@ -493,7 +504,7 @@ export function SimulateCallButton({
         'inline-flex items-center gap-1.5 rounded-md text-xs font-medium transition-colors disabled:opacity-60 [&_svg]:size-3.5',
         variant === 'header'
           ? 'h-7 border border-white/20 px-2.5 text-slate-200 hover:bg-white/10 hover:text-white'
-          : 'h-6 border px-2 text-slate-700 hover:bg-muted',
+          : 'h-7 border border-slate-200 bg-white px-2.5 text-slate-700 shadow-xs hover:bg-slate-50',
       )}
     >
       {busy ? <Loader2Icon className="animate-spin" /> : <PhoneIcon />}

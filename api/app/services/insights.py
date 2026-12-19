@@ -166,14 +166,14 @@ class Insights:
         if not active and lapsed:
             k = max(lapsed, key=lambda k: k["end_d"] or dt.date.min)
             out.append({"kind": "contract_lapsed", "level": "red",
-                        "text": f"Contract {k['id']} ({k['tier']}) lapsed on {k['end']}: not renewed. The customer may think they are still covered.",
+                        "text": f"Contract {k['id']} ({k['tier']}) lapsed on {k['end']} and was not renewed. The customer may think they are still covered.",
                         "source": k["source"]})
         if active and active["renewal"] == "expresse" and active["start_d"]:
             nxt = _anniversary_after(active["start_d"], REF)
             days = (nxt - REF).days
             if days <= 60:
                 out.append({"kind": "renewal_due", "level": "amber",
-                            "text": f"Contract {active['id']} ({active['tier']}) ends on {nxt.isoformat()} unless the customer signs the renewal: {days} days left. Offer it on this call.",
+                            "text": f"Contract {active['id']} ({active['tier']}) ends on {nxt.isoformat()} unless the customer signs the renewal. {days} days left. Offer it on this call.",
                             "source": active["source"]})
         overdue = [m for m in self.machines.get(cid, []) if m["overdue"]]
         if overdue:
@@ -188,7 +188,7 @@ class Insights:
         if qs:
             q = max(qs, key=lambda q: q["requested"] or "")
             out.append({"kind": "open_quote", "level": "amber",
-                        "text": f"{len(qs)} open quote(s): latest {q['id']} “{q['subject']}”, €{q['amount_ht']:,.0f} excl. VAT, {q['status_label']}"
+                        "text": f"{len(qs)} open quote(s), latest {q['id']} “{q['subject']}”, €{q['amount_ht']:,.0f} excl. VAT, {q['status_label']}"
                                 f"{' (sent ' + q['sent'] + ')' if q['sent'] else ''}.",
                         "quotes": qs[:5], "source": SRC_QUOTES})
         jobs = self.store.jobs_by_client.get(cid, [])
@@ -211,22 +211,22 @@ class Insights:
             m = next((m for m in self.machines.get(cid, []) if m["last_check"]), None)
             if not m:
                 raise ValueError("No leak check on record for this customer.")
-            subject = f"{c['name']} – leak-check certificate for {m['type']} {m['id']}"
+            subject = f"{c['name']}, leak-check certificate for {m['type']} {m['id']}"
             body = (f"Hello,\n\nAs requested on the phone, here is the record of the last regulatory leak check on your "
-                    f"{m['type']} {m['brand']} ({m['id']}).\n\nRefrigerant: {m['refrigerant']}, {m['charge_kg']} kg "
-                    f"({m['t_co2e']} t CO2e)\nLast check: {m['last_check']}\nNext check due: {m['next_check_due']}\n\n"
+                    f"{m['type']} {m['brand']} ({m['id']}).\n\nRefrigerant {m['refrigerant']}, {m['charge_kg']} kg "
+                    f"({m['t_co2e']} t CO2e)\nLast check on {m['last_check']}\nNext check due on {m['next_check_due']}\n\n"
                     f"The signed certificate is available on request.\n\nKind regards,\nBrévane Customer Service")
-            sms = f"Brévane: your leak-check certificate for {m['id']} has been emailed to you."
+            sms = f"Brévane here. Your leak-check certificate for {m['id']} has been emailed to you."
         else:
             inv = next((i for i in self.store.invoices_by.get(cid, []) if i["status"] != "paid"), None) or \
                 next(iter(self.store.invoices_by.get(cid, [])), None)
             if not inv:
                 raise ValueError("No invoice on record for this customer.")
-            subject = f"{c['name']} – copy of invoice {inv['id']}"
-            body = (f"Hello,\n\nAs requested, here is a copy of invoice {inv['id']} dated {inv['date']}: "
-                    f"€{inv['total_ttc']:,.2f} incl. VAT, due {inv['due'] or '—'} ({inv['status']}).\n\n"
+            subject = f"{c['name']}, copy of invoice {inv['id']}"
+            body = (f"Hello,\n\nAs requested, here is a copy of invoice {inv['id']} dated {inv['date']}, for "
+                    f"€{inv['total_ttc']:,.2f} incl. VAT, due {inv['due'] or 'on receipt'} ({inv['status']}).\n\n"
                     f"Please contact us if you have any question about this invoice.\n\nKind regards,\nBrévane Customer Service")
-            sms = f"Brévane: a copy of invoice {inv['id']} has been emailed to you."
+            sms = f"Brévane here. A copy of invoice {inv['id']} has been emailed to you."
         return {"subject": subject, "email_body": body, "sms": sms}
 
     # ------------------------------------------------------------------ 2. service-promise clock
@@ -234,11 +234,11 @@ class Insights:
     def _promise(tier: str | None, prio: str) -> tuple[str, float, bool] | None:
         """(label, hours, business_hours). From conditions_contrats_2026."""
         if tier == "Premium":
-            return ("Premium P1: 4 h", 4, False) if prio == "P1" else ("Premium: 24 business h", 24, True)
+            return ("Premium P1, 4 h", 4, False) if prio == "P1" else ("Premium, 24 business h", 24, True)
         if tier == "Confort":
-            return ("Confort: 24 business h", 24, True)
+            return ("Confort, 24 business h", 24, True)
         if tier == "Essentiel":
-            return ("Essentiel: 48 business h", 48, True)
+            return ("Essentiel, 48 business h", 48, True)
         return None
 
     @staticmethod
@@ -315,7 +315,7 @@ class Insights:
         return {"day": self.replay_day, "jobs": self.replay, "stats": self.promise_stats,
                 "rules": {"Premium P1": "4 hours, round the clock", "Premium other": "24 business hours (assumption)",
                           "Confort": "24 business hours", "Essentiel": "48 business hours",
-                          "business hours": "weekdays 08:00-18:00 (assumption: not defined in the contract)"},
+                          "business hours": "weekdays 08:00-18:00 (assumed, not defined in the contract)"},
                 "source": f"{SRC_IDF} + contrats/contrats_maintenance.csv + conditions_contrats_2026"}
 
     # ------------------------------------------------------------------ 3. missed-call callback queue
@@ -357,7 +357,7 @@ class Insights:
                 "score": score,
                 "what_happened": (f"Got through at {after[0]['dt'][11:16]} after calling again" if after
                                   else "Never got through that day"),
-                "sms_mock": f"Brévane: sorry we missed your call at {g['missed'][0]}. We will call you back within the hour. "
+                "sms_mock": f"Brévane here. Sorry we missed your call at {g['missed'][0]}. We will call you back within the hour. "
                             f"You can also reply to this text with your problem.",
                 "source": SRC_CALLS,
             })
@@ -386,8 +386,8 @@ class Insights:
                 "customer_name": cust["name"] if cust else None, "tier": k["tier"] if k else None,
                 "open_job": jobs[0]["planif_id"] if jobs else None, "score": score,
                 "what_happened": (e["handover_reason"] if e.get("handover_reason")
-                                  else f"Hung up after {e['ring_seconds'] or 0} s of ringing: nobody answered"),
-                "sms_mock": f"Brévane: sorry we missed your call at {hhmm}. We will call you back within the hour. "
+                                  else f"Hung up after {e['ring_seconds'] or 0} s of ringing, nobody answered"),
+                "sms_mock": f"Brévane here. Sorry we missed your call at {hhmm}. We will call you back within the hour. "
                             f"You can also reply to this text with your problem.",
                 "called_back": e["called_back"], "source": "live line (this session)",
             })
@@ -429,14 +429,14 @@ class Insights:
             t, tier = v["type"], k["tier"]
             rule, refund, sure = None, 0.0, True
             if tier == "Premium" and t in ("depannage", "revisite", "preventive", "controle_etancheite"):
-                rule, refund = "Premium covers travel, labour and parts: the visit should cost €0", ht
+                rule, refund = "Premium covers travel, labour and parts, so the visit should cost €0", ht
             elif t in ("preventive", "controle_etancheite"):
-                rule, refund = f"{'Preventive visit' if t == 'preventive' else 'Leak check'} is included in every plan: should cost €0", ht
+                rule, refund = f"{'Preventive visit' if t == 'preventive' else 'Leak check'} is included in every plan and should cost €0", ht
             elif t == "revisite" or (tier == "Confort" and t == "depannage"):
                 est = rate["travel"] + _labour_cost(v["minutes"], rate["labour"])
                 if ht >= est:
-                    rule = ("Return visit: travel and labour are never billed to contract customers" if t == "revisite"
-                            else "Confort covers travel and labour: only parts may be billed")
+                    rule = ("Return visit. Travel and labour are never billed to contract customers" if t == "revisite"
+                            else "Confort covers travel and labour, so only parts may be billed")
                     refund, sure = 0.0, False
             if rule:
                 flagged.append({"invoice_id": inv_id, "branch": branch, "customer_id": cid,
@@ -463,7 +463,7 @@ class Insights:
                 "method": ("Visit invoices joined to the visit and to the contract active on the visit date. "
                            "Refunds are counted only where the contract says the visit costs €0 (Premium visits, preventive visits, "
                            "leak checks). Confort breakdowns and return visits billed at least travel + labour (rate card x time "
-                           "on site) are listed to review, with no € total: invoices have no line detail, so parts cannot be "
+                           "on site) are listed to review, with no € total. Invoices have no line detail, so parts cannot be "
                            "separated from travel and labour."),
                 "sources": ["finance/factures_idf_sage.csv", "finance/factures_lyon_ebp.csv", SRC_IDF, SRC_LYON,
                             "contrats/contrats_maintenance.csv", "documents/conditions_contrats_2026.md",

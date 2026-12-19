@@ -50,74 +50,88 @@ export function BoardActivity({
     if (!confirm('Undo every board change made in this session?')) return
     await api.resetBoard()
     sig.current = ''
-    toast.success('Board reset to the 1–5 Dec export.')
+    toast.success('Board reset to the 1 to 5 Dec export.')
     onBoardChange()
   }
 
   return (
-    <div className="rounded-lg border bg-card px-3 py-2">
-      <div className="flex flex-wrap items-center gap-2 text-xs">
-        <ActivityIcon className="size-4 text-indigo-600" />
-        <span className="text-sm font-semibold">Live board</span>
-        <span className="text-muted-foreground">
-          A watcher emails the customer every time a job moves. Nobody clicks send.
+    <div className="rounded-xl border border-slate-200 bg-white shadow-xs">
+      <div className="flex flex-wrap items-center gap-x-3 gap-y-2 px-4 py-3">
+        <span className="flex size-7 shrink-0 items-center justify-center rounded-lg bg-indigo-50 text-indigo-600">
+          <ActivityIcon className="size-4" />
         </span>
-        <button
-          type="button"
-          onClick={toggle}
-          className={cn(
-            'ml-auto inline-flex h-6 items-center gap-1 rounded-full px-2 font-medium',
-            data.auto_send ? 'bg-emerald-100 text-emerald-800' : 'bg-slate-200 text-slate-600',
+        <div className="min-w-0">
+          <div className="text-sm font-semibold text-slate-900">Live board</div>
+          <div className="text-xs text-slate-500">A watcher emails the customer every time a job moves. Nobody clicks send.</div>
+        </div>
+        <div className="ml-auto flex flex-wrap items-center gap-2">
+          <span className="inline-flex items-center rounded-full bg-slate-100 px-2 py-0.5 text-xs font-medium text-slate-700">
+            {data.emails_sent} sent this session
+          </span>
+          <button
+            type="button"
+            onClick={toggle}
+            className={cn(
+              'inline-flex items-center gap-1.5 rounded-full px-2 py-0.5 text-xs font-medium transition-colors',
+              data.auto_send ? 'bg-emerald-50 text-emerald-700 hover:bg-emerald-100' : 'bg-slate-100 text-slate-700 hover:bg-slate-200',
+            )}
+            title="Turn automatic customer emails on or off"
+          >
+            <span className={cn('size-1.5 rounded-full', data.auto_send ? 'bg-emerald-500' : 'bg-slate-400')} />
+            Auto-send {data.auto_send ? 'on' : 'off'}
+          </button>
+          {data.events.length > 0 && (
+            <Button size="sm" variant="ghost" className="h-7 text-xs text-slate-500 hover:text-slate-900" onClick={reset}>
+              <RotateCcwIcon /> Reset board
+            </Button>
           )}
-          title="Turn automatic customer emails on or off"
-        >
-          <span className={cn('size-2 rounded-full', data.auto_send ? 'bg-emerald-600' : 'bg-slate-400')} />
-          Auto-send {data.auto_send ? 'on' : 'off'}
-        </button>
-        <span className="text-muted-foreground">{data.emails_sent} sent this session</span>
-        {data.events.length > 0 && (
-          <Button size="sm" variant="ghost" className="h-6 text-xs" onClick={reset}>
-            <RotateCcwIcon /> Reset board
-          </Button>
-        )}
+        </div>
       </div>
       {events.length === 0 ? (
-        <p className="mt-1 text-[11px] text-muted-foreground">
+        <p className="border-t border-slate-100 px-4 py-3 text-xs text-slate-500">
           No changes yet. Open a job, then move it on the board or let the AI call agent read a call.
         </p>
       ) : (
-        <ul className="mt-1.5 space-y-1">
+        <ul className="divide-y divide-slate-100 border-t border-slate-100">
           {events.map((e) => (
-            <li key={e.id} className="flex flex-wrap items-center gap-x-2 text-xs">
-              <span className="font-mono text-muted-foreground">{e.at.slice(11, 16)}</span>
-              {e.source === 'call_agent' ? (
-                <BotIcon className="size-3.5 text-indigo-600" />
-              ) : (
-                <UserIcon className="size-3.5 text-slate-500" />
-              )}
+            <li key={e.id} className="flex flex-wrap items-center gap-x-3 gap-y-1 px-4 py-2 text-xs hover:bg-slate-50">
+              <span className="w-10 shrink-0 tabular-nums text-slate-400">{e.at.slice(11, 16)}</span>
+              <span
+                className={cn(
+                  'flex size-5 shrink-0 items-center justify-center rounded-full',
+                  e.source === 'call_agent' ? 'bg-indigo-50 text-indigo-600' : 'bg-slate-100 text-slate-500',
+                )}
+              >
+                {e.source === 'call_agent' ? <BotIcon className="size-3" /> : <UserIcon className="size-3" />}
+              </span>
               <button type="button" className="font-mono text-indigo-700 hover:underline" onClick={() => onSelectJob(e.job_id)}>
                 {e.job_id}
               </button>
-              <span className="truncate">{e.customer_name}</span>
-              <span className="font-medium">{e.action_label}</span>
-              <span className="text-muted-foreground">by {e.source_label}</span>
+              <span className="truncate text-slate-700">{e.customer_name}</span>
+              <span className="font-medium text-slate-900">{e.action_label}</span>
+              <span className="text-slate-500">by {e.source_label}</span>
               <span className="ml-auto">
                 {e.notification.state === 'sent' ? (
-                  <span className="text-emerald-700">
-                    <CheckIcon className="mr-0.5 inline size-3.5" />
-                    email sent {e.notification.at?.slice(11, 16)}
+                  <span className="inline-flex items-center gap-1 rounded-full bg-emerald-50 px-2 py-0.5 text-xs font-medium text-emerald-700">
+                    <CheckIcon className="size-3" />
+                    Email sent {e.notification.at?.slice(11, 16)}
                   </span>
                 ) : e.notification.state === 'queued' || e.notification.state === 'sending' ? (
-                  <span className="text-indigo-700">
-                    <Loader2Icon className="mr-0.5 inline size-3.5 animate-spin" />
-                    sending…
+                  <span className="inline-flex items-center gap-1 rounded-full bg-indigo-50 px-2 py-0.5 text-xs font-medium text-indigo-700">
+                    <Loader2Icon className="size-3 animate-spin" />
+                    Sending…
                   </span>
                 ) : e.notification.state === 'off' ? (
-                  <span className="text-muted-foreground">auto-send off</span>
+                  <span className="inline-flex items-center rounded-full bg-slate-100 px-2 py-0.5 text-xs font-medium text-slate-700">
+                    Auto-send off
+                  </span>
                 ) : (
-                  <span className="text-red-700" title={e.notification.detail}>
-                    <XIcon className="mr-0.5 inline size-3.5" />
-                    email failed
+                  <span
+                    className="inline-flex items-center gap-1 rounded-full bg-red-50 px-2 py-0.5 text-xs font-medium text-red-700"
+                    title={e.notification.detail}
+                  >
+                    <XIcon className="size-3" />
+                    Email failed
                   </span>
                 )}
               </span>

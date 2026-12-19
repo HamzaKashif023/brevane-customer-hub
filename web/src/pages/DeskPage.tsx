@@ -34,22 +34,22 @@ export function DeskPage({
     ['promises', 'Service promise clock', ClockIcon],
     ['callbacks', 'Missed-call callbacks', PhoneMissedIcon],
     ['invoices', 'Invoice vs contract check', ReceiptIcon],
-    ['sheets', 'Job sheets → invoices', ScanLineIcon],
+    ['sheets', 'Job sheets to invoices', ScanLineIcon],
   ]
   return (
-    <div className="space-y-3">
-      <div className="flex flex-wrap gap-1 rounded-lg border bg-card p-1">
+    <div className="space-y-4">
+      <div className="inline-flex max-w-full flex-wrap gap-1 rounded-lg bg-slate-100 p-1">
         {tabs.map(([t, label, Icon]) => (
           <button
             key={t}
             type="button"
             onClick={() => onTab(t)}
             className={cn(
-              'inline-flex h-8 items-center gap-1.5 rounded-md px-3 text-sm',
-              tab === t ? 'bg-slate-900 text-white' : 'text-slate-700 hover:bg-muted',
+              'inline-flex h-8 items-center gap-1.5 rounded-md px-3 text-sm font-medium transition-colors',
+              tab === t ? 'bg-white text-slate-900 shadow-xs' : 'text-slate-600 hover:text-slate-900',
             )}
           >
-            <Icon className="size-4" />
+            <Icon className={cn('size-4', tab === t ? 'text-indigo-600' : 'text-slate-400')} />
             {label}
           </button>
         ))}
@@ -84,9 +84,9 @@ function Loading() {
 }
 
 function CustomerLink({ id, name, onOpen }: { id: string | null; name: string | null; onOpen: (id: string) => void }) {
-  if (!id) return <span className="text-muted-foreground">Unknown caller</span>
+  if (!id) return <span className="text-slate-500">Unknown caller</span>
   return (
-    <button type="button" onClick={() => onOpen(id)} className="text-left font-medium text-indigo-700 hover:underline">
+    <button type="button" onClick={() => onOpen(id)} className="text-left font-medium text-indigo-600 hover:underline">
       {name || id}
     </button>
   )
@@ -147,30 +147,34 @@ function Promises({ onOpenCustomer }: { onOpenCustomer: (id: string) => void }) 
   const visible = data.jobs.map((j) => ({ j, s: clockState(j, now) })).filter((x) => x.s)
 
   return (
-    <div className="space-y-3">
-      <div className="grid gap-2 sm:grid-cols-2 lg:grid-cols-4">
+    <div className="space-y-4">
+      <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
         {data.stats.map((s) => (
-          <div key={s.promise} className="rounded-lg border bg-card p-3">
-            <div className="text-xs text-muted-foreground">{s.promise}</div>
-            <div className={cn('text-2xl font-semibold', s.late_pct >= 50 ? 'text-red-700' : s.late_pct >= 25 ? 'text-orange-600' : 'text-slate-900')}>
-              {s.late_pct}% late
+          <div key={s.promise} className="rounded-xl border border-slate-200 bg-white p-4 shadow-xs">
+            <div className="text-xs font-medium text-slate-500">{s.promise}</div>
+            <div className={cn('mt-1 text-2xl font-semibold tabular-nums', s.late_pct >= 50 ? 'text-red-600' : s.late_pct >= 25 ? 'text-amber-600' : 'text-slate-900')}>
+              {s.late_pct}% <span className="text-sm font-medium text-slate-500">late</span>
             </div>
-            <div className="text-[11px] text-muted-foreground">
+            <div className="mt-1 text-xs text-slate-500">
               {s.late.toLocaleString('en-GB')} of {s.jobs.toLocaleString('en-GB')} Paris breakdowns, 24 months
             </div>
           </div>
         ))}
       </div>
 
-      <div className="rounded-lg border bg-card p-3">
+      <div className="rounded-xl border border-slate-200 bg-white p-4 shadow-xs">
         <div className="flex flex-wrap items-center gap-3">
-          <h3 className="text-sm font-semibold">
-            Every open breakdown with a countdown to its contract promise:{' '}
-            {new Date(data.day).toLocaleDateString('en-GB', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' })}
-          </h3>
-          <SourceTag source={data.source} />
+          <div>
+            <h3 className="text-sm font-semibold text-slate-900">Every open breakdown with a countdown to its contract promise</h3>
+            <div className="mt-0.5 text-xs font-medium text-slate-500">
+              {new Date(data.day).toLocaleDateString('en-GB', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' })}
+            </div>
+          </div>
+          <span className="ml-auto">
+            <SourceTag source={data.source} />
+          </span>
         </div>
-        <div className="mt-2 flex items-center gap-3">
+        <div className="mt-3 flex items-center gap-3 rounded-lg bg-slate-50 px-3 py-2">
           <Button size="sm" variant="outline" onClick={() => setPlaying((p) => !p)}>
             {playing ? <PauseIcon /> : <PlayIcon />}
             {playing ? 'Pause' : 'Play the day'}
@@ -182,45 +186,52 @@ function Promises({ onOpenCustomer }: { onOpenCustomer: (id: string) => void }) 
             step={5 * 60000}
             value={now}
             onChange={(e) => setNow(Number(e.target.value))}
-            className="flex-1"
+            className="flex-1 accent-indigo-600"
             aria-label="Time of day"
           />
-          <span className="w-14 font-mono text-lg font-semibold">{hhmm(now)}</span>
+          <span className="w-14 text-right text-lg font-semibold text-slate-900 tabular-nums">{hhmm(now)}</span>
         </div>
-        <div className="mt-1 flex flex-wrap gap-3 text-[11px] text-muted-foreground">
+        <div className="mt-2 flex flex-wrap gap-x-4 gap-y-1 text-xs text-slate-500">
           {[
             ['green', 'under 50% of the time used'],
-            ['yellow', '50–75%'],
-            ['orange', '75–100%: alert the scheduler'],
+            ['yellow', '50 to 75%'],
+            ['orange', '75 to 100%, alert the scheduler'],
             ['late', 'promise broken'],
           ].map(([k, l]) => (
-            <span key={k} className="inline-flex items-center gap-1">
-              <span className={cn('size-2.5 rounded-full', CLOCK_STYLE[k])} />
+            <span key={k} className="inline-flex items-center gap-1.5">
+              <span className={cn('size-2 rounded-full', CLOCK_STYLE[k])} />
               {l}
             </span>
           ))}
         </div>
 
         {visible.length === 0 ? (
-          <p className="mt-3 text-sm text-muted-foreground">No breakdown requested yet at {hhmm(now)}.</p>
+          <p className="mt-3 text-sm text-slate-500">No breakdown requested yet at {hhmm(now)}.</p>
         ) : (
-          <ul className="mt-3 divide-y">
+          <ul className="mt-3 divide-y divide-slate-100">
             {visible.map(({ j, s }) => (
-              <li key={j.visit_id} className="flex flex-wrap items-center gap-x-3 gap-y-1 py-2 text-sm">
-                <span className={cn('size-3 shrink-0 rounded-full', CLOCK_STYLE[s!.kind])} />
+              <li key={j.visit_id} className="-mx-2 flex flex-wrap items-center gap-x-3 gap-y-1 rounded-md px-2 py-2.5 text-sm hover:bg-slate-50">
+                <span className={cn('size-2.5 shrink-0 rounded-full', CLOCK_STYLE[s!.kind])} />
                 <span className="w-44 min-w-0 truncate">
                   <CustomerLink id={j.customer_id} name={j.customer_name} onOpen={onOpenCustomer} />
                 </span>
-                <span className="font-mono text-xs text-muted-foreground">{j.visit_id}</span>
-                <span className="rounded bg-slate-100 px-1.5 text-xs">{j.promise}</span>
-                <span className="text-xs text-muted-foreground">
-                  requested {hhmm(ms(j.requested))} · due {new Date(j.deadline).toLocaleString('en-GB', { weekday: 'short', hour: '2-digit', minute: '2-digit' })}
+                <span className="font-mono text-xs text-slate-500">{j.visit_id}</span>
+                <span className="inline-flex items-center rounded-full bg-slate-100 px-2 py-0.5 text-xs font-medium text-slate-700">{j.promise}</span>
+                <span className="text-xs text-slate-500">
+                  requested <span className="text-slate-700 tabular-nums">{hhmm(ms(j.requested))}</span>
+                </span>
+                <span className="h-3 w-px bg-slate-200" />
+                <span className="text-xs text-slate-500">
+                  due{' '}
+                  <span className="text-slate-700 tabular-nums">
+                    {new Date(j.deadline).toLocaleString('en-GB', { weekday: 'short', hour: '2-digit', minute: '2-digit' })}
+                  </span>
                 </span>
                 <div className="ml-auto flex w-64 items-center gap-2">
-                  <div className="h-2 flex-1 overflow-hidden rounded bg-slate-100">
+                  <div className="h-1.5 flex-1 overflow-hidden rounded-full bg-slate-100">
                     <div className={cn('h-full', CLOCK_STYLE[s!.kind])} style={{ width: `${Math.min(100, s!.pct)}%` }} />
                   </div>
-                  <span className={cn('w-36 text-right text-xs', s!.kind === 'late' || s!.kind === 'missed' ? 'font-semibold text-red-700' : '')}>
+                  <span className={cn('w-36 text-right text-xs tabular-nums', s!.kind === 'late' || s!.kind === 'missed' ? 'font-semibold text-red-600' : 'text-slate-700')}>
                     {s!.label}
                   </span>
                 </div>
@@ -228,9 +239,17 @@ function Promises({ onOpenCustomer }: { onOpenCustomer: (id: string) => void }) 
             ))}
           </ul>
         )}
-        <p className="mt-2 text-[11px] text-muted-foreground">
-          Promises: {Object.entries(data.rules).map(([k, v]) => `${k}: ${v}`).join(' · ')}.
-        </p>
+        <div className="mt-4 border-t border-slate-100 pt-3">
+          <div className="text-xs font-medium text-slate-500">Promises</div>
+          <dl className="mt-2 grid gap-x-6 gap-y-2 text-xs sm:grid-cols-2 lg:grid-cols-5">
+            {Object.entries(data.rules).map(([k, v]) => (
+              <div key={k}>
+                <dt className="font-medium text-slate-900 capitalize">{k}</dt>
+                <dd className="text-slate-500">{v}</dd>
+              </div>
+            ))}
+          </dl>
+        </div>
       </div>
     </div>
   )
@@ -245,54 +264,63 @@ function Callbacks({ onOpenCustomer }: { onOpenCustomer: (id: string) => void })
   const st = data.stats
   const day = new Date(data.day).toLocaleDateString('en-GB', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' })
   return (
-    <div className="space-y-3">
+    <div className="space-y-4">
       <LiveMissed onOpenCustomer={onOpenCustomer} />
-      <div className="grid gap-2 sm:grid-cols-4">
+      <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
         {[
-          [`${st.calls_in_window}`, `support calls, ${day} ${data.window}`],
-          [`${st.missed_calls}`, 'missed'],
-          [`${st.missed_callers}`, 'customers to call back'],
-          [`${st.never_got_through}`, 'never got through that day'],
-        ].map(([n, l]) => (
-          <div key={l} className="rounded-lg border bg-card p-3">
-            <div className="text-2xl font-semibold">{n}</div>
-            <div className="text-xs text-muted-foreground">{l}</div>
+          [`${st.calls_in_window}`, 'Support calls', `${day}, ${data.window}`],
+          [`${st.missed_calls}`, 'Missed', 'calls nobody answered'],
+          [`${st.missed_callers}`, 'Customers to call back', 'one entry per caller'],
+          [`${st.never_got_through}`, 'Never got through', 'no answered call that day'],
+        ].map(([n, l, sub]) => (
+          <div key={l} className="rounded-xl border border-slate-200 bg-white p-4 shadow-xs">
+            <div className="text-xs font-medium text-slate-500">{l}</div>
+            <div className="mt-1 text-2xl font-semibold text-slate-900 tabular-nums">{n}</div>
+            <div className="mt-1 text-xs text-slate-500">{sub}</div>
           </div>
         ))}
       </div>
-      <div className="rounded-lg border bg-card p-3">
+      <div className="rounded-xl border border-slate-200 bg-white p-4 shadow-xs">
         <div className="flex flex-wrap items-center gap-2">
-          <h3 className="text-sm font-semibold">Callback queue, most urgent first</h3>
-          <span className="text-[11px] text-muted-foreground">{data.ranking}. Every missed caller gets an instant text.</span>
+          <div className="min-w-0">
+            <h3 className="text-sm font-semibold text-slate-900">Callback queue, most urgent first</h3>
+            <div className="mt-0.5 text-xs text-slate-500">{data.ranking}. Every missed caller gets an instant text.</div>
+          </div>
           <span className="ml-auto">
             <SourceTag source="telephonie/appels_aircall.csv" />
           </span>
         </div>
-        <ol className="mt-2 divide-y">
+        <ol className="mt-2 divide-y divide-slate-100">
           {data.queue.map((q, i) => {
             const isDone = done.has(q.phone)
             return (
-              <li key={q.phone} className={cn('grid gap-2 py-2 text-sm md:grid-cols-[2rem_1fr_1fr_auto]', isDone && 'opacity-50')}>
-                <span className="font-mono text-muted-foreground">{i + 1}</span>
+              <li key={q.phone} className={cn('-mx-2 grid items-start gap-3 rounded-md px-2 py-3 text-sm hover:bg-slate-50 md:grid-cols-[1.5rem_1fr_1fr_auto]', isDone && 'opacity-50')}>
+                <span className="text-xs font-medium text-slate-400 tabular-nums">{i + 1}</span>
                 <div className="min-w-0">
                   <div className="flex flex-wrap items-center gap-1.5">
                     <CustomerLink id={q.customer_id} name={q.customer_name} onOpen={onOpenCustomer} />
                     <BranchBadge branch={(q.queue === 'SAV Lyon' ? 'lyon' : 'paris') as Branch} />
                     {q.tier ? (
-                      <span className={cn('rounded px-1.5 text-[11px] font-medium', q.tier === 'Premium' ? 'bg-indigo-600 text-white' : 'bg-slate-200 text-slate-800')}>
+                      <span className={cn('inline-flex items-center rounded-full px-2 py-0.5 text-xs font-medium', q.tier === 'Premium' ? 'bg-indigo-50 text-indigo-700' : 'bg-slate-100 text-slate-700')}>
                         {q.tier}
                       </span>
                     ) : (
-                      <span className="rounded bg-slate-100 px-1.5 text-[11px] text-slate-600">no contract</span>
+                      <span className="inline-flex items-center rounded-full bg-slate-50 px-2 py-0.5 text-xs font-medium text-slate-500 ring-1 ring-slate-200 ring-inset">no contract</span>
                     )}
-                    {q.open_job && <span className="rounded bg-orange-100 px-1.5 text-[11px] text-orange-800">open job {q.open_job}</span>}
+                    {q.open_job && <span className="inline-flex items-center rounded-full bg-amber-50 px-2 py-0.5 text-xs font-medium text-amber-700">open job {q.open_job}</span>}
                   </div>
-                  <div className="text-xs text-muted-foreground">
-                    {q.phone} · missed {q.missed_count}× at {q.missed_at.join(', ')} · what happened: {q.what_happened}
+                  <div className="mt-1 flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-slate-500">
+                    <span className="tabular-nums">{q.phone}</span>
+                    <span className="h-3 w-px bg-slate-200" />
+                    <span>
+                      missed {q.missed_count}× at <span className="tabular-nums">{q.missed_at.join(', ')}</span>
+                    </span>
+                    <span className="h-3 w-px bg-slate-200" />
+                    <span className="text-slate-700">{q.what_happened}</span>
                   </div>
                 </div>
-                <div className="rounded-md bg-slate-50 p-1.5 text-xs text-slate-700">
-                  <span className="font-medium text-muted-foreground">Instant text: </span>
+                <div className="rounded-lg border border-slate-100 bg-slate-50 px-3 py-2 text-xs text-slate-700">
+                  <div className="mb-0.5 font-medium text-slate-500">Instant text</div>
                   {q.sms_mock}
                 </div>
                 <div>
@@ -338,7 +366,7 @@ function LiveMissed({ onOpenCustomer }: { onOpenCustomer: (id: string) => void }
           const added = live.filter((q) => q.id != null && !known.current!.has(q.id)).map((q) => q.id!)
           if (added.length) {
             setFresh(new Set(added))
-            toast.warning('Missed call: added to the callback list.')
+            toast.warning('Missed call added to the callback list.')
           }
         }
         known.current = new Set(live.map((q) => q.id!))
@@ -356,49 +384,56 @@ function LiveMissed({ onOpenCustomer }: { onOpenCustomer: (id: string) => void }
   }, [])
 
   return (
-    <div className="rounded-lg border-2 border-red-200 bg-white p-3">
+    <div className="rounded-xl border border-red-200 bg-white p-4 shadow-xs">
       <div className="flex flex-wrap items-center gap-2">
         <span className="relative flex size-2.5">
           <span className="absolute inline-flex size-full animate-ping rounded-full bg-red-400 opacity-75" />
           <span className="relative inline-flex size-2.5 rounded-full bg-red-500" />
         </span>
-        <h3 className="text-sm font-semibold">Missed on the live line today</h3>
-        <span className="text-[11px] text-muted-foreground">Updates by itself: a caller who hangs up before anyone answers lands here, ranked.</span>
+        <h3 className="text-sm font-semibold text-slate-900">Missed on the live line today</h3>
+        <span className="inline-flex items-center rounded-full bg-red-50 px-2 py-0.5 text-xs font-medium text-red-700">Live</span>
+        <span className="w-full text-xs text-slate-500">Updates by itself. A caller who hangs up before anyone answers lands here, ranked.</span>
       </div>
       {items.length === 0 ? (
-        <p className="mt-2 text-sm text-muted-foreground">No missed calls on the live line yet.</p>
+        <p className="mt-2 text-sm text-slate-500">No missed calls on the live line yet.</p>
       ) : (
-        <ol className="mt-2 divide-y">
+        <ol className="mt-2 divide-y divide-slate-100">
           {[...items]
             .sort((a, b) => Number(!!a.called_back) - Number(!!b.called_back) || b.score - a.score)
             .map((q) => (
               <li
                 key={q.id}
                 className={cn(
-                  'grid gap-2 py-2 text-sm md:grid-cols-[1fr_1fr_auto]',
+                  '-mx-2 grid items-start gap-3 rounded-md px-2 py-3 text-sm md:grid-cols-[1fr_1fr_auto]',
                   q.called_back && 'opacity-50',
                   q.id != null && fresh.has(q.id) && 'animate-in fade-in slide-in-from-top-2 bg-red-50/60',
                 )}
               >
                 <div className="min-w-0">
                   <div className="flex flex-wrap items-center gap-1.5">
-                    <PhoneMissedIcon className="size-4 text-red-600" />
+                    <PhoneMissedIcon className="size-4 text-red-500" />
                     <CustomerLink id={q.customer_id} name={q.customer_name} onOpen={onOpenCustomer} />
                     {q.tier ? (
-                      <span className={cn('rounded px-1.5 text-[11px] font-medium', q.tier === 'Premium' ? 'bg-indigo-600 text-white' : 'bg-slate-200 text-slate-800')}>
+                      <span className={cn('inline-flex items-center rounded-full px-2 py-0.5 text-xs font-medium', q.tier === 'Premium' ? 'bg-indigo-50 text-indigo-700' : 'bg-slate-100 text-slate-700')}>
                         {q.tier}
                       </span>
                     ) : (
-                      <span className="rounded bg-slate-100 px-1.5 text-[11px] text-slate-600">no contract</span>
+                      <span className="inline-flex items-center rounded-full bg-slate-50 px-2 py-0.5 text-xs font-medium text-slate-500 ring-1 ring-slate-200 ring-inset">no contract</span>
                     )}
-                    {q.open_job && <span className="rounded bg-orange-100 px-1.5 text-[11px] text-orange-800">open job {q.open_job}</span>}
+                    {q.open_job && <span className="inline-flex items-center rounded-full bg-amber-50 px-2 py-0.5 text-xs font-medium text-amber-700">open job {q.open_job}</span>}
                   </div>
-                  <div className="text-xs text-muted-foreground">
-                    {q.phone} · missed at {q.missed_at.join(', ')} · {q.what_happened}
+                  <div className="mt-1 flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-slate-500">
+                    <span className="tabular-nums">{q.phone}</span>
+                    <span className="h-3 w-px bg-slate-200" />
+                    <span>
+                      missed at <span className="tabular-nums">{q.missed_at.join(', ')}</span>
+                    </span>
+                    <span className="h-3 w-px bg-slate-200" />
+                    <span className="text-slate-700">{q.what_happened}</span>
                   </div>
                 </div>
-                <div className="rounded-md bg-slate-50 p-1.5 text-xs text-slate-700">
-                  <span className="font-medium text-muted-foreground">Instant text: </span>
+                <div className="rounded-lg border border-slate-100 bg-slate-50 px-3 py-2 text-xs text-slate-700">
+                  <div className="mb-0.5 font-medium text-slate-500">Instant text</div>
                   {q.sms_mock}
                 </div>
                 <div>
@@ -434,32 +469,37 @@ function InvoiceCheck({ onOpenCustomer }: { onOpenCustomer: (id: string) => void
   const total = Object.values(data.summary).reduce((a, s) => a + s.refund_ht, 0)
   const items = data.items.filter((f) => (!branch || f.branch === branch) && (show === 'refund' ? f.certain : !f.certain))
   return (
-    <div className="space-y-3">
-      <div className="grid gap-2 sm:grid-cols-3">
-        <div className="rounded-lg border border-red-200 bg-red-50 p-3">
-          <div className="text-xs text-red-900">Refunds owed to contract customers</div>
-          <div className="text-2xl font-semibold text-red-800">{fmtEur(total)} excl. VAT</div>
-          <div className="text-[11px] text-red-900">visits the contract says cost €0, 24 months</div>
+    <div className="space-y-4">
+      <div className="grid gap-3 sm:grid-cols-3">
+        <div className="rounded-xl border border-red-200 bg-red-50 p-4 shadow-xs">
+          <div className="text-xs font-medium text-red-700">Refunds owed to contract customers</div>
+          <div className="mt-1 text-2xl font-semibold text-red-700 tabular-nums">
+            {fmtEur(total)} <span className="text-sm font-medium">excl. VAT</span>
+          </div>
+          <div className="mt-1 text-xs text-red-700/80">visits the contract says cost €0, 24 months</div>
         </div>
         {(['paris', 'lyon'] as const).map((b) =>
           data.summary[b] ? (
-            <div key={b} className="rounded-lg border bg-card p-3">
-              <div className="flex items-center gap-1.5 text-xs text-muted-foreground">
+            <div key={b} className="rounded-xl border border-slate-200 bg-white p-4 shadow-xs">
+              <div className="flex items-center gap-1.5 text-xs font-medium text-slate-500">
                 <BranchBadge branch={b} />
+                <span>refunds</span>
               </div>
-              <div className="text-lg font-semibold">
-                {fmtEur(data.summary[b].refund_ht)} on {data.summary[b].refund_invoices} invoices
+              <div className="mt-1 text-2xl font-semibold text-slate-900 tabular-nums">
+                {fmtEur(data.summary[b].refund_ht)}{' '}
+                <span className="text-sm font-medium text-slate-500">on {data.summary[b].refund_invoices} invoices</span>
               </div>
-              <div className="text-[11px] text-muted-foreground">
-                + {data.summary[b].review_invoices} invoices to review ({fmtEur(data.summary[b].review_billed_ht)} billed)
+              <div className="mt-1 text-xs text-slate-500">
+                plus {data.summary[b].review_invoices} invoices to review ({fmtEur(data.summary[b].review_billed_ht)} billed)
               </div>
             </div>
           ) : null,
         )}
       </div>
 
-      <div className="rounded-lg border bg-card p-3">
-        <div className="flex flex-wrap items-center gap-2 text-xs">
+      <div className="rounded-xl border border-slate-200 bg-white p-4 shadow-xs">
+        <div className="flex flex-wrap items-center gap-3 text-xs">
+          <div className="inline-flex gap-1 rounded-lg bg-slate-100 p-1">
           {(
             [
               ['refund', 'Refund list'],
@@ -470,63 +510,66 @@ function InvoiceCheck({ onOpenCustomer }: { onOpenCustomer: (id: string) => void
               key={k}
               type="button"
               onClick={() => setShow(k)}
-              className={cn('h-7 rounded-md px-2', show === k ? 'bg-slate-900 text-white' : 'hover:bg-muted')}
+              className={cn('h-7 rounded-md px-2.5 font-medium', show === k ? 'bg-white text-slate-900 shadow-xs' : 'text-slate-600 hover:text-slate-900')}
             >
               {l}
             </button>
           ))}
-          <span className="mx-1 text-muted-foreground">|</span>
+          </div>
+          <div className="inline-flex gap-1 rounded-lg bg-slate-100 p-1">
           {(['', 'paris', 'lyon'] as const).map((b) => (
             <button
               key={b || 'all'}
               type="button"
               onClick={() => setBranch(b)}
-              className={cn('h-7 rounded-md px-2 capitalize', branch === b ? 'bg-slate-900 text-white' : 'hover:bg-muted')}
+              className={cn('h-7 rounded-md px-2.5 font-medium capitalize', branch === b ? 'bg-white text-slate-900 shadow-xs' : 'text-slate-600 hover:text-slate-900')}
             >
               {b || 'All'}
             </button>
           ))}
-          <span className="ml-auto text-muted-foreground">{items.length} shown</span>
+          </div>
+          <span className="ml-auto font-medium text-slate-500 tabular-nums">{items.length} shown</span>
         </div>
-        <div className="mt-2 max-h-[560px] overflow-auto">
+        <div className="mt-3 max-h-[560px] overflow-auto">
           <table className="w-full text-xs">
-            <thead className="sticky top-0 bg-card text-left text-muted-foreground">
+            <thead className="sticky top-0 border-b border-slate-200 bg-white text-left text-xs text-slate-500">
               <tr>
-                <th className="py-1 font-medium">Invoice</th>
-                <th className="py-1 font-medium">Customer</th>
-                <th className="py-1 font-medium">Visit</th>
-                <th className="py-1 font-medium">Contract</th>
-                <th className="py-1 text-right font-medium">Billed excl. VAT</th>
-                <th className="py-1 text-right font-medium">{show === 'refund' ? 'Refund' : ''}</th>
-                <th className="py-1 pl-3 font-medium">Why</th>
+                <th className="py-2 font-medium">Invoice</th>
+                <th className="py-2 font-medium">Customer</th>
+                <th className="py-2 font-medium">Visit</th>
+                <th className="py-2 font-medium">Contract</th>
+                <th className="py-2 text-right font-medium">Billed excl. VAT</th>
+                <th className="py-2 text-right font-medium">{show === 'refund' ? 'Refund' : ''}</th>
+                <th className="py-2 pl-3 font-medium">Why</th>
               </tr>
             </thead>
-            <tbody className="divide-y">
+            <tbody className="divide-y divide-slate-100">
               {items.map((f) => (
-                <tr key={f.invoice_id} className="align-top">
-                  <td className="py-1 pr-2 font-mono">
+                <tr key={f.invoice_id} className="align-top hover:bg-slate-50">
+                  <td className="py-2 pr-2 font-mono">
                     {f.invoice_id}
-                    <div className="font-sans text-muted-foreground">{f.date}</div>
+                    <div className="font-sans text-slate-500">{f.date}</div>
                   </td>
-                  <td className="py-1 pr-2">
+                  <td className="py-2 pr-2">
                     <CustomerLink id={f.customer_id} name={f.customer_name} onOpen={onOpenCustomer} />
                   </td>
-                  <td className="py-1 pr-2">
+                  <td className="py-2 pr-2">
                     <span className="font-mono">{f.visit_id}</span>
-                    <div className="text-muted-foreground">{f.visit_type.replace(/_/g, ' ')}</div>
+                    <div className="text-slate-500">{f.visit_type.replace(/_/g, ' ')}</div>
                   </td>
-                  <td className="py-1 pr-2">
-                    {f.tier} <span className="font-mono text-muted-foreground">{f.contract_id}</span>
+                  <td className="py-2 pr-2">
+                    <span className={cn('inline-flex items-center rounded-full px-2 py-0.5 text-xs font-medium', f.tier === 'Premium' ? 'bg-indigo-50 text-indigo-700' : 'bg-slate-100 text-slate-700')}>{f.tier}</span>
+                    <div className="mt-0.5 font-mono text-slate-500">{f.contract_id}</div>
                   </td>
-                  <td className="py-1 pr-2 text-right">{fmtEur(f.billed_ht)}</td>
-                  <td className="py-1 pr-2 text-right font-semibold text-red-700">{f.certain ? fmtEur(f.refund_ht) : ''}</td>
-                  <td className="py-1 pl-3 text-slate-700">{f.rule}</td>
+                  <td className="py-2 pr-2 text-right text-slate-700 tabular-nums">{fmtEur(f.billed_ht)}</td>
+                  <td className="py-2 pr-2 text-right font-semibold text-red-600 tabular-nums">{f.certain ? fmtEur(f.refund_ht) : ''}</td>
+                  <td className="py-2 pl-3 text-slate-700">{f.rule}</td>
                 </tr>
               ))}
             </tbody>
           </table>
         </div>
-        <p className="mt-2 text-[11px] text-muted-foreground">{data.method}</p>
+        <p className="mt-3 border-t border-slate-100 pt-3 text-xs text-slate-500">{data.method}</p>
       </div>
     </div>
   )
