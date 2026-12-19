@@ -21,6 +21,7 @@ from app.services.data import Store
 
 VOICE_MODEL = os.getenv("VOICE_MODEL") or call_agent.AGENT_MODEL
 LANG = "en-GB"
+VOICE = os.getenv("VOICE_NAME") or "Polly.Amy-Neural"  # Twilio neural voice, British English
 MAX_TURNS = 8
 
 SCHEMA = {
@@ -70,7 +71,7 @@ def _xml(body: str) -> str:
 
 
 def _say(text: str) -> str:
-    return f'<Say language="{LANG}">{escape(text)}</Say>'
+    return f'<Say voice="{VOICE}" language="{LANG}">{escape(text)}</Say>'
 
 
 def _gather(text: str) -> str:

@@ -59,7 +59,7 @@
       ],
       "parameters": {
         "respondWith": "text",
-        "responseBody": "<?xml version=\"1.0\" encoding=\"UTF-8\"?><Response><Say language=\"en-GB\">Thank you for calling Brévane. Please hold while we connect you.</Say><Pause length=\"8\"/><Redirect method=\"POST\">https://brevane-customer-hub.onrender.com/api/voice/answer</Redirect></Response>",
+        "responseBody": "<?xml version=\"1.0\" encoding=\"UTF-8\"?><Response><Say voice=\"Polly.Amy-Neural\" language=\"en-GB\">Thank you for calling Brévane. Please hold while we connect you.</Say><Pause length=\"8\"/><Redirect method=\"POST\">https://brevane-customer-hub.onrender.com/api/voice/answer</Redirect></Response>",
         "options": {
           "responseCode": 200,
           "responseHeaders": {
