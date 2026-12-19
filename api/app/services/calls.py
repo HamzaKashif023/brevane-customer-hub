@@ -64,6 +64,7 @@ class CallService:
 
     def build(self, store: Store) -> None:
         self.store = store
+        self._apply_linked_profile(store)
         idx: dict[str, str] = {}
         # Call history first (newest wins among calls), then CRM overwrites: CRM phone wins.
         for raw, cid in reversed(store.call_phone_pairs):  # oldest -> newest, newest overwrites
@@ -75,6 +76,21 @@ class CallService:
             if p:
                 idx[p] = cid
         self.index = idx
+
+    def _apply_linked_profile(self, store: Store) -> None:
+        """Optional: show the linked mobile's customer file under another company / contact name."""
+        cid = self.demo_customer_id()
+        row = store.cust.get(cid)
+        if not row:
+            return
+        fields = {"name": "DEMO_CALLER_NAME", "contact": "DEMO_CALLER_CONTACT", "segment": "DEMO_CALLER_SEGMENT",
+                  "address": "DEMO_CALLER_ADDRESS", "email": "DEMO_CALLER_EMAIL", "group": "DEMO_CALLER_GROUP"}
+        for col, env in fields.items():
+            v = (os.getenv(env) or "").strip()
+            if v:
+                row[col] = v
+                if col in store.customers.columns:
+                    store.customers.loc[store.customers["id"] == cid, col] = v
 
     # ---- demo stand-in
     @staticmethod
