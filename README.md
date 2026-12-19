@@ -7,11 +7,11 @@
 | **Team Name** | A New Brévane |
 | **Members** | Hamza Kashif Naqvi (solo) |
 | **Live Frontend / App URL (1-Click Testable)** | **https://brevane-customer-hub.onrender.com** |
-| **Demo Link** | **TBD** |
+| **Demo Link** | **https://drive.google.com/file/d/1mXV1Y9UdYAlHhqXRVB_cv5uBWjd-G8PR/view** (pitch deck) |
 | **AI Workflow Flowchart** | Just below. Product AI flows in section 5 and [docs/AI_FLOWCHART.md](docs/AI_FLOWCHART.md) |
 | **Source** | https://github.com/HamzaKashif023/brevane-customer-hub |
 
-Presentation: TBD
+Presentation: https://drive.google.com/file/d/1mXV1Y9UdYAlHhqXRVB_cv5uBWjd-G8PR/view
 
 > **Judge 1-Click Access:** No login. Open the URL; everything runs on the Brévane dataset loaded server-side.
 > **Safety:** the dataset is synthetic. The app never contacts any phone number or email from it: every email goes to a single test inbox (forced server-side **and** hard-coded in the n8n workflow), and SMS are **displayed, not sent**. See "What is real, what is stood in" below.
