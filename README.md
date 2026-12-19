@@ -1,4 +1,4 @@
-# Brévane customer service hub (Brévane 2.0)
+# A New Brévane: customer service hub
 
 > **One-line pitch:** A layer on top of Brévane's existing tools (Sellsy, Sage, EBP, Aircall, shared inboxes) that answers "when is my technician coming?" before the customer has to call: one merged Paris + Lyon customer view, a job timeline built only from real records, and French status messages sent automatically through n8n.
 
@@ -77,7 +77,7 @@ Presentation: TBD
 
 ## 4. Business Value & Bigger Vision
 
-- **Brévane 2.0, zero hiring:** fewer "where is my technician?" calls (the #1 tagged reason) because customers are told at each step; faster calls because the caller's whole history is on one card; Paris and Lyon finally share one view.
+- **A New Brévane, zero hiring:** fewer "where is my technician?" calls (the #1 tagged reason) because customers are told at each step; faster calls because the caller's whole history is on one card; Paris and Lyon finally share one view.
 - **Beyond Brévane:** any field-service SME with split tools gets the same layer without replacing its software: the data stays where it is.
 
 ## 5. AI Workflow Visual Flowchart
