@@ -106,13 +106,13 @@ function CustomerView({
           <div className="flex min-w-0 items-center gap-3">
             <span
               aria-hidden
-              className="flex size-12 shrink-0 items-center justify-center rounded-full bg-indigo-50 text-base font-semibold text-indigo-700"
+              className="flex size-12 shrink-0 items-center justify-center rounded-md bg-slate-900 font-display text-lg font-semibold text-white"
             >
               {initials(c.name)}
             </span>
             <div className="min-w-0">
               <div className="flex flex-wrap items-center gap-2">
-                <h2 className="text-xl font-semibold text-slate-900">{c.name || 'Unnamed customer'}</h2>
+                <h2 className="text-[26px] leading-tight text-slate-900">{c.name || 'Unnamed customer'}</h2>
                 <BranchBadge branch={c.branch} />
                 <span
                   className={cn(
@@ -302,7 +302,6 @@ function CustomerView({
                   <th className="py-2 pr-3 text-right font-medium">Incl. VAT</th>
                   <th className="py-2 pr-3 font-medium">Due</th>
                   <th className="py-2 pr-3 font-medium">Status</th>
-                  <th className="py-2 pr-4 font-medium">Source</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-slate-100">
@@ -342,9 +341,6 @@ function CustomerView({
                           )}
                         </div>
                       )}
-                    </td>
-                    <td className="py-2 pr-4">
-                      <SourceTag source={f.source} />
                     </td>
                   </tr>
                 ))}

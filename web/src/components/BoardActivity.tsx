@@ -62,7 +62,7 @@ export function BoardActivity({
         </span>
         <div className="min-w-0">
           <div className="text-sm font-semibold text-slate-900">Live board</div>
-          <div className="text-xs text-slate-500">A watcher emails the customer every time a job moves. Nobody clicks send.</div>
+          <div className="text-xs text-slate-500">The customer is emailed every time a job moves.</div>
         </div>
         <div className="ml-auto flex flex-wrap items-center gap-2">
           <span className="inline-flex items-center rounded-full bg-slate-100 px-2 py-0.5 text-xs font-medium text-slate-700">
@@ -89,7 +89,7 @@ export function BoardActivity({
       </div>
       {events.length === 0 ? (
         <p className="border-t border-slate-100 px-4 py-3 text-xs text-slate-500">
-          No changes yet. Open a job, then move it on the board or let the AI call agent read a call.
+          No changes yet.
         </p>
       ) : (
         <ul className="divide-y divide-slate-100 border-t border-slate-100">

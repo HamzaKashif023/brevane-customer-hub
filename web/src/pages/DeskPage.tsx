@@ -174,7 +174,7 @@ function Promises({ onOpenCustomer }: { onOpenCustomer: (id: string) => void }) 
         {data.stats.map((s) => (
           <div key={s.promise} className="rounded-xl border border-slate-200 bg-white p-4 shadow-xs">
             <div className="text-xs font-medium text-slate-500">{s.promise}</div>
-            <div className={cn('mt-1 text-2xl font-semibold tabular-nums', s.late_pct >= 50 ? 'text-red-600' : s.late_pct >= 25 ? 'text-amber-600' : 'text-slate-900')}>
+            <div className={cn('mt-1 font-display text-4xl font-semibold tabular-nums', s.late_pct >= 50 ? 'text-red-600' : s.late_pct >= 25 ? 'text-amber-600' : 'text-slate-900')}>
               {s.late_pct}% <span className="text-sm font-medium text-slate-500">late</span>
             </div>
             <div className="mt-1 text-xs text-slate-500">
@@ -237,7 +237,6 @@ function Promises({ onOpenCustomer }: { onOpenCustomer: (id: string) => void }) 
                 <span className="w-44 min-w-0 truncate">
                   <CustomerLink id={j.customer_id} name={j.customer_name} onOpen={onOpenCustomer} />
                 </span>
-                <span className="font-mono text-xs text-slate-500">{j.visit_id}</span>
                 <span className="inline-flex items-center rounded-full bg-slate-100 px-2 py-0.5 text-xs font-medium text-slate-700">{j.promise}</span>
                 <span className="text-xs text-slate-500">
                   requested <span className="text-slate-700 tabular-nums">{hhmm(ms(j.requested))}</span>
@@ -297,7 +296,7 @@ function Callbacks({ onOpenCustomer }: { onOpenCustomer: (id: string) => void })
         ].map(([n, l, sub]) => (
           <div key={l} className="rounded-xl border border-slate-200 bg-white p-4 shadow-xs">
             <div className="text-xs font-medium text-slate-500">{l}</div>
-            <div className="mt-1 text-2xl font-semibold text-slate-900 tabular-nums">{n}</div>
+            <div className="mt-1 font-display text-4xl font-semibold text-slate-900 tabular-nums">{n}</div>
             <div className="mt-1 text-xs text-slate-500">{sub}</div>
           </div>
         ))}
@@ -495,7 +494,7 @@ function InvoiceCheck({ onOpenCustomer }: { onOpenCustomer: (id: string) => void
       <div className="grid gap-3 sm:grid-cols-3">
         <div className="rounded-xl border border-red-200 bg-red-50 p-4 shadow-xs">
           <div className="text-xs font-medium text-red-700">Refunds owed to contract customers</div>
-          <div className="mt-1 text-2xl font-semibold text-red-700 tabular-nums">
+          <div className="mt-1 font-display text-4xl font-semibold text-red-700 tabular-nums">
             {fmtEur(total)} <span className="text-sm font-medium">excl. VAT</span>
           </div>
           <div className="mt-1 text-xs text-red-700/80">visits the contract says cost €0, 24 months</div>
@@ -507,7 +506,7 @@ function InvoiceCheck({ onOpenCustomer }: { onOpenCustomer: (id: string) => void
                 <BranchBadge branch={b} />
                 <span>refunds</span>
               </div>
-              <div className="mt-1 text-2xl font-semibold text-slate-900 tabular-nums">
+              <div className="mt-1 font-display text-4xl font-semibold text-slate-900 tabular-nums">
                 {fmtEur(data.summary[b].refund_ht)}{' '}
                 <span className="text-sm font-medium text-slate-500">on {data.summary[b].refund_invoices} invoices</span>
               </div>

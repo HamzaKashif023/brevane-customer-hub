@@ -50,7 +50,7 @@ export function JobControls({ data, onChanged }: { data: Timeline; onChanged: ()
         )}
       </div>
       <p className="mt-0.5 text-xs text-slate-500">
-        Stands in for the field app and dispatch tool. Each change emails the customer on its own.
+        Each change emails the customer on its own.
       </p>
       {actions.length === 0 ? (
         <p className="mt-3 text-sm text-slate-500">No further step for this job.</p>

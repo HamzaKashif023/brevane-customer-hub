@@ -2,8 +2,36 @@
 @import "tw-animate-css";
 @import "shadcn/tailwind.css";
 @import "@fontsource-variable/geist";
+@import "@fontsource-variable/fraunces";
 
 @custom-variant dark (&:is(.dark *));
+
+/* Brévane look: warm paper, ink text, one cold blue. Remaps the neutral and accent scales used across the app. */
+@theme {
+    --font-display: 'Fraunces Variable', Georgia, serif;
+    --color-slate-50: #f6f3ec;
+    --color-slate-100: #efebe2;
+    --color-slate-200: #e3ded2;
+    --color-slate-300: #cfc9ba;
+    --color-slate-400: #a19b8d;
+    --color-slate-500: #726d62;
+    --color-slate-600: #57534a;
+    --color-slate-700: #3d3a34;
+    --color-slate-800: #282621;
+    --color-slate-900: #1a1916;
+    --color-indigo-50: #eaf1fa;
+    --color-indigo-100: #d6e4f5;
+    --color-indigo-200: #adc9ea;
+    --color-indigo-300: #7ba6dc;
+    --color-indigo-400: #4a82cb;
+    --color-indigo-500: #2563b5;
+    --color-indigo-600: #1b4f9c;
+    --color-indigo-700: #173f7d;
+    --color-indigo-800: #143465;
+    --color-indigo-900: #112b52;
+    --shadow-xs: 0 0 #0000;
+    --shadow-sm: 0 1px 0 rgb(26 25 22 / 0.04);
+}
 
 @theme inline {
     --font-heading: var(--font-sans);
@@ -72,7 +100,7 @@
     --chart-3: oklch(0.439 0 0);
     --chart-4: oklch(0.371 0 0);
     --chart-5: oklch(0.269 0 0);
-    --radius: 0.625rem;
+    --radius: 0.4rem;
     --sidebar: oklch(0.985 0 0);
     --sidebar-foreground: oklch(0.145 0 0);
     --sidebar-primary: oklch(0.205 0 0);
@@ -126,5 +154,13 @@
     }
   html {
     @apply font-sans;
+    }
+  h1, h2, h3 {
+    font-family: var(--font-display);
+    font-weight: 560;
+    letter-spacing: -0.01em;
+    }
+  h3 {
+    font-size: 1.02rem;
     }
 }

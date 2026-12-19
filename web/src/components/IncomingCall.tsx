@@ -503,7 +503,7 @@ export function SimulateCallButton({
       className={cn(
         'inline-flex items-center gap-1.5 rounded-md text-xs font-medium transition-colors disabled:opacity-60 [&_svg]:size-3.5',
         variant === 'header'
-          ? 'h-7 border border-white/20 px-2.5 text-slate-200 hover:bg-white/10 hover:text-white'
+          ? 'h-8 bg-slate-900 px-3 text-sm text-white hover:bg-slate-700'
           : 'h-7 border border-slate-200 bg-white px-2.5 text-slate-700 shadow-xs hover:bg-slate-50',
       )}
     >

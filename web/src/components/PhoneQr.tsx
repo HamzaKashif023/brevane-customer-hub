@@ -46,7 +46,7 @@ export function PhoneQrButton() {
         type="button"
         onClick={() => setOpen((o) => !o)}
         title="Open a phone screen on your mobile"
-        className="inline-flex h-8 items-center gap-1.5 rounded-md px-2.5 text-sm text-slate-300 hover:bg-white/10 hover:text-white [&_svg]:size-4"
+        className="inline-flex h-8 items-center gap-1.5 rounded-md border border-slate-200 bg-white px-2.5 text-sm font-medium text-slate-700 hover:bg-slate-100 [&_svg]:size-4"
       >
         <QrCodeIcon />
         Phone

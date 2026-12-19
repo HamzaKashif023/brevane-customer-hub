@@ -101,8 +101,7 @@ export function CallAgentPanel({ jobId, onChanged }: { jobId: string; onChanged:
         <div className="min-w-0">
           <h3 className="text-sm font-semibold text-slate-900">AI call agent</h3>
           <p className="text-xs text-slate-500">
-            Reads the call transcript, decides if the job changed, and updates the board itself. In production the call and
-            transcript come from Aircall.
+            Reads the call and updates the board itself.
           </p>
         </div>
       </div>

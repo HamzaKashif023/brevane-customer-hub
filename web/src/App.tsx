@@ -57,18 +57,18 @@ export default function App() {
         ? 'Dispatch board for 1 to 5 December'
         : 'Deadlines, callbacks, invoice checks and job sheets'
 
+  const today = new Date().toLocaleDateString('en-GB', { weekday: 'long', day: 'numeric', month: 'long' })
+
   return (
-    <div className="flex min-h-screen bg-slate-50">
-      <aside className="sticky top-0 flex h-screen w-56 shrink-0 flex-col bg-slate-900 text-white">
-        <div className="flex h-14 items-center gap-2.5 px-4">
-          <span className="flex size-8 items-center justify-center rounded-lg bg-emerald-500 text-sm font-bold">B</span>
-          <div className="leading-tight">
-            <div className="text-sm font-semibold tracking-tight">Brévane</div>
-            <div className="text-[11px] text-slate-400">Customer Service Hub</div>
+    <div className="flex min-h-screen bg-slate-50 text-slate-900">
+      <aside className="sticky top-0 flex h-screen w-52 shrink-0 flex-col border-r border-slate-200 bg-slate-100">
+        <div className="px-5 pt-6 pb-5">
+          <div className="font-display text-[26px] leading-none font-semibold tracking-tight text-slate-900 italic">
+            Brévane<span className="text-indigo-500 not-italic">.</span>
           </div>
+          <div className="mt-1.5 text-[11px] tracking-[0.14em] text-slate-500 uppercase">Service hub</div>
         </div>
-        <nav className="mt-2 flex flex-col gap-0.5 px-2">
-          <div className="px-2 pt-2 pb-1 text-[10px] font-semibold tracking-wider text-slate-500 uppercase">Workspace</div>
+        <nav className="flex flex-col gap-0.5 px-3">
           <NavTab active={route.view === 'customers'} onClick={() => go('customers', lastCustomer)} icon={<UsersIcon />}>
             Customers
           </NavTab>
@@ -79,24 +79,25 @@ export default function App() {
             Desk
           </NavTab>
         </nav>
-        <div className="mt-auto border-t border-white/10 p-3">
+        <div className="mt-auto px-5 py-4">
           <HealthIndicator />
         </div>
       </aside>
 
       <div className="flex min-w-0 flex-1 flex-col">
-        <header className="sticky top-0 z-20 flex h-14 items-center gap-4 border-b border-slate-800 bg-slate-900 px-5 text-white">
-          <div className="min-w-0 leading-tight">
-            <h1 className="truncate text-sm font-semibold">{title}</h1>
-            <p className="truncate text-xs text-slate-400">{subtitle}</p>
+        <header className="sticky top-0 z-20 flex items-end gap-4 border-b border-slate-200 bg-slate-50/90 px-8 pt-5 pb-4 backdrop-blur">
+          <div className="min-w-0">
+            <div className="text-[11px] tracking-[0.14em] text-slate-500 uppercase">{today}</div>
+            <h1 className="mt-0.5 truncate text-[28px] leading-tight text-slate-900">{title}</h1>
           </div>
-          <div className="ml-auto flex items-center gap-2">
+          <p className="hidden min-w-0 truncate pb-1.5 text-sm text-slate-500 lg:block">{subtitle}</p>
+          <div className="ml-auto flex items-center gap-2 pb-1">
             <PhoneQrButton />
             <SimulateCallButton />
           </div>
         </header>
 
-        <main className="mx-auto w-full max-w-[1500px] flex-1 p-5">
+        <main className="mx-auto w-full max-w-[1500px] flex-1 px-8 py-6">
           {route.view === 'customers' ? (
             <CustomerPage
               customerId={route.customerId}
@@ -141,8 +142,10 @@ function NavTab({
       onClick={onClick}
       aria-current={active ? 'page' : undefined}
       className={cn(
-        'flex h-9 w-full items-center gap-2.5 rounded-lg px-2.5 text-sm font-medium transition-colors [&_svg]:size-4',
-        active ? 'bg-white/10 text-white' : 'text-slate-400 hover:bg-white/5 hover:text-white',
+        'relative flex h-9 w-full items-center gap-2.5 rounded-md px-2.5 text-sm transition-colors [&_svg]:size-4',
+        active
+          ? 'bg-white font-semibold text-slate-900 shadow-sm ring-1 ring-slate-200 before:absolute before:top-2 before:bottom-2 before:-left-3 before:w-[3px] before:rounded-r before:bg-indigo-500'
+          : 'font-medium text-slate-600 hover:bg-slate-200/60 hover:text-slate-900',
       )}
     >
       {icon}

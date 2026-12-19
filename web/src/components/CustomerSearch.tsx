@@ -62,9 +62,8 @@ export function CustomerSearch({
           aria-label="Search customers"
         />
       </div>
-      <p className="text-xs text-slate-500">Searches Paris (Sellsy/Sage) and Lyon (EBP) at the same time.</p>
 
-      <div className="min-h-0 flex-1 overflow-y-auto rounded-xl border border-slate-200 bg-white shadow-xs">
+      <div className={cn("min-h-0 flex-1 overflow-y-auto rounded-xl border border-slate-200 bg-white shadow-xs", !error && debounced.length < 2 && "hidden")}>
         {error && (
           <div className="p-2">
             <ErrorBox>
@@ -73,7 +72,7 @@ export function CustomerSearch({
             </ErrorBox>
           </div>
         )}
-        {!error && debounced.length < 2 && <Empty>Type at least 2 characters to search for a customer.</Empty>}
+        
         {!error && loading && results.length === 0 && (
           <div className="space-y-2 p-2">
             {Array.from({ length: 5 }).map((_, i) => (
