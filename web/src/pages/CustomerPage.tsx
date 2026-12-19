@@ -106,7 +106,7 @@ function CustomerView({
           <div className="flex min-w-0 items-center gap-3">
             <span
               aria-hidden
-              className="flex size-12 shrink-0 items-center justify-center rounded-md bg-slate-900 font-display text-lg font-semibold text-white"
+              className="flex size-12 shrink-0 items-center justify-center rounded-md bg-indigo-500 font-display text-lg font-bold text-[#10140f]"
             >
               {initials(c.name)}
             </span>

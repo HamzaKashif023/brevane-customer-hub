@@ -59,12 +59,12 @@ export default function App() {
 
   return (
     <div className="flex min-h-screen bg-slate-50 text-slate-900">
-      <aside className="sticky top-0 flex h-screen w-52 shrink-0 flex-col border-r border-slate-200 bg-slate-100">
+      <aside className="sticky top-0 flex h-screen w-52 shrink-0 flex-col bg-[#10140f]">
         <div className="px-5 pt-6 pb-5">
-          <div className="font-display text-[26px] leading-none font-extrabold tracking-tight text-slate-900">
+          <div className="font-display text-[26px] leading-none font-extrabold tracking-tight text-white">
             Brévane<span className="text-indigo-500">.</span>
           </div>
-          <div className="mt-1.5 text-[11px] tracking-[0.14em] text-slate-500 uppercase">Service hub</div>
+          <div className="mt-1.5 text-[11px] tracking-[0.14em] text-white/50 uppercase">Service hub</div>
         </div>
         <nav className="flex flex-col gap-0.5 px-3">
           <NavTab active={route.view === 'customers'} onClick={() => go('customers', lastCustomer)} icon={<UsersIcon />}>
@@ -83,7 +83,7 @@ export default function App() {
       </aside>
 
       <div className="flex min-w-0 flex-1 flex-col">
-        <header className="sticky top-0 z-20 flex items-end gap-4 border-b border-slate-200 bg-slate-50/90 px-8 pt-5 pb-4 backdrop-blur">
+        <header className="sticky top-0 z-20 flex items-end gap-4 border-t-4 border-b border-t-indigo-500 border-b-slate-200 bg-slate-50/90 px-8 pt-5 pb-4 backdrop-blur">
           <div className="min-w-0">
             <h1 className="truncate text-[28px] leading-tight text-slate-900">{title}</h1>
           </div>
@@ -141,8 +141,8 @@ function NavTab({
       className={cn(
         'relative flex h-9 w-full items-center gap-2.5 rounded-md px-2.5 text-sm transition-colors [&_svg]:size-4',
         active
-          ? 'bg-white font-semibold text-slate-900 shadow-sm ring-1 ring-slate-200 before:absolute before:top-2 before:bottom-2 before:-left-3 before:w-[3px] before:rounded-r before:bg-indigo-500'
-          : 'font-medium text-slate-600 hover:bg-slate-200/60 hover:text-slate-900',
+          ? 'bg-indigo-500 font-semibold text-[#10140f]'
+          : 'font-medium text-white/70 hover:bg-white/10 hover:text-white',
       )}
     >
       {icon}

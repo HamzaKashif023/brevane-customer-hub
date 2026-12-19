@@ -6,11 +6,11 @@
 
 @custom-variant dark (&:is(.dark *));
 
-/* Brévane look: warm paper, ink text, one cold blue. Remaps the neutral and accent scales used across the app. */
+/* Brévane look in the Kaoly palette: warm paper, green-black ink, orange accent. Remaps the neutral and accent scales used across the app. */
 @theme {
     --font-display: 'Bricolage Grotesque Variable', 'Arial Narrow', sans-serif;
-    --color-slate-50: #f6f3ec;
-    --color-slate-100: #efebe2;
+    --color-slate-50: #fbfaf6;
+    --color-slate-100: #f1f0e8;
     --color-slate-200: #e3ded2;
     --color-slate-300: #cfc9ba;
     --color-slate-400: #a19b8d;
@@ -18,17 +18,17 @@
     --color-slate-600: #57534a;
     --color-slate-700: #3d3a34;
     --color-slate-800: #282621;
-    --color-slate-900: #1a1916;
-    --color-indigo-50: #eaf1fa;
-    --color-indigo-100: #d6e4f5;
-    --color-indigo-200: #adc9ea;
-    --color-indigo-300: #7ba6dc;
-    --color-indigo-400: #4a82cb;
-    --color-indigo-500: #2563b5;
-    --color-indigo-600: #1b4f9c;
-    --color-indigo-700: #173f7d;
-    --color-indigo-800: #143465;
-    --color-indigo-900: #112b52;
+    --color-slate-900: #171c19;
+    --color-indigo-50: #fff3ea;
+    --color-indigo-100: #ffe3cf;
+    --color-indigo-200: #fec7a0;
+    --color-indigo-300: #fda56c;
+    --color-indigo-400: #fc8a48;
+    --color-indigo-500: #fc762f;
+    --color-indigo-600: #c9571a;
+    --color-indigo-700: #a8491a;
+    --color-indigo-800: #863a15;
+    --color-indigo-900: #6b2f12;
     --shadow-xs: 0 0 #0000;
     --shadow-sm: 0 1px 0 rgb(26 25 22 / 0.04);
 }

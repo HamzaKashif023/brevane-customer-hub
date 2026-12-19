@@ -41,7 +41,7 @@ export function HealthIndicator() {
       (health ? `\n${health.n8n_configured ? 'n8n is configured' : 'n8n is not configured'}` : '')
 
   return (
-    <div title={tooltip} className="flex items-start gap-2 text-xs text-slate-500 [&>span:first-child]:mt-1 [&>span:first-child]:shrink-0">
+    <div title={tooltip} className="flex items-start gap-2 text-xs text-white/60 [&>span:first-child]:mt-1 [&>span:first-child]:shrink-0">
       <span
         className={cn(
           'size-2 rounded-full',
