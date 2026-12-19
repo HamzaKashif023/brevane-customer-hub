@@ -6,7 +6,7 @@
 |---|---|
 | **Team Name** | `TBD` |
 | **Builders (2)** | `TBD` · `TBD` |
-| **Live Frontend / App URL (1-Click Testable)** | **TBD (Hugging Face Space)** |
+| **Live Frontend / App URL (1-Click Testable)** | **https://brevane-customer-hub.onrender.com** |
 | **Demo Link** | **TBD** |
 | **AI Agent Orchestration Chart** | **Embedded in Section 5 below** |
 
