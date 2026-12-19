@@ -63,8 +63,8 @@ export default function App() {
     <div className="flex min-h-screen bg-slate-50 text-slate-900">
       <aside className="sticky top-0 flex h-screen w-52 shrink-0 flex-col border-r border-slate-200 bg-slate-100">
         <div className="px-5 pt-6 pb-5">
-          <div className="font-display text-[26px] leading-none font-semibold tracking-tight text-slate-900 italic">
-            Brévane<span className="text-indigo-500 not-italic">.</span>
+          <div className="font-display text-[26px] leading-none font-extrabold tracking-tight text-slate-900">
+            Brévane<span className="text-indigo-500">.</span>
           </div>
           <div className="mt-1.5 text-[11px] tracking-[0.14em] text-slate-500 uppercase">Service hub</div>
         </div>
