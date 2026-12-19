@@ -1,4 +1,4 @@
-# One container for Hugging Face Spaces: React build served by FastAPI, plus the Brévane dataset.
+# One container for Render: React build served by FastAPI, plus the Brévane dataset.
 FROM node:22-slim AS web
 WORKDIR /web
 COPY web/package.json web/package-lock.json ./

@@ -114,3 +114,52 @@ Board changes live in memory on top of the 1–5 Dec export; `POST /api/board/re
 | `POST /api/calls/agent/{id}/approve` · `/dismiss` | | `{ok, call}` |
 
 `GET /api/jobs/{id}/timeline` now also returns `board: {allowed_actions, auto_send, events, slots}` and each step's `notifications`. Job status may be `terminee` (job done).
+
+## Desk: caller warnings, promise clock, callbacks, invoice check
+
+| Route | Body / query | Returns |
+|---|---|---|
+| `GET /api/customers/{id}/warnings` | | Warnings for the caller card (contract lapsed, renewal due, machines overdue for the leak check, open quotes, the job they are probably calling about); 404 unknown customer |
+| `POST /api/customers/{id}/send` | `{kind}`, kind ∈ certificate, invoice_copy | Sends the leak-check certificate or an invoice copy through n8n (test inbox only); 404 unknown customer, 409 nothing to send |
+| `GET /api/promises` | | Paris breakdown requests of one real day with the contract promise each one runs against (the UI sorts by urgency) |
+| `GET /api/callbacks` | | Callback queue of the worst real Monday morning, plus `live`: calls missed on the phone line in this session |
+| `POST /api/callbacks/live/{event_id}/called-back` | | `{ok}`; marks a live missed call as called back |
+| `GET /api/invoice-check?branch=paris\|lyon&limit=200` | | Visit invoices that do not match the contract active on the visit date (refund list and review list) |
+| `POST /api/ai/chat` | `{prompt, provider?, system?}`, provider ∈ openai (default), anthropic | One model reply; developer utility, not used by the product pages |
+
+`GET /api/customers/{id}` also returns `contract_check` on each invoice (`{rule, refund_ht, certain, contract_id, tier}` or null).
+
+## Phone page (`#/call`) and AI agent on the phone line
+
+The phone page calls the hub from a browser with the Twilio Voice SDK. The call goes Twilio → n8n incoming-call workflow → `POST /api/calls/incoming`, then Twilio is redirected to `/api/voice/answer`. A call event now also carries `state` ∈ ringing, ai, ai_done, handover, answered, missed.
+
+| Route | Body / query | Returns |
+|---|---|---|
+| `GET /api/phone/config` | | `{caller_display, customer_id, customer_name, phone_configured, voice_enabled, line_name}` |
+| `GET /api/phone/voice-token` | | `{token, identity, expires_in, ice_servers}` for the caller's browser; 503 if Twilio is not configured |
+| `GET /api/phone/rep-token` | | Same shape, for the rep's browser (identity `hub_rep`, may receive calls); 503 if not configured |
+| `POST /api/phone/dial` | | `{ok, via, event}`; rings the hub through the n8n workflow without audio (fallback when the browser call cannot start) |
+| `POST /api/phone/hangup` | | `{ok, missed, event}`; caller cut the call. If nobody had answered it becomes a missed call on the callback list |
+| `GET /api/calls/state?ids=1,2` | | `{states: [{id, state, ring_seconds, ended_at, ai_status}]}` |
+| `POST /api/calls/{event_id}/answer` | | `{ok, event, bridged}`; rep pressed Answer. `bridged` is true when the live Twilio call was moved to the rep's browser |
+| `GET /api/calls/{event_id}/transcript` | | `{turns}`; what the AI agent and the caller said |
+| `POST /api/voice/answer` | Twilio form | TwiML. Rep already pressed Answer: `<Dial><Client>hub_rep</Client>`. Otherwise the AI agent greets the caller and listens (`<Gather input="speech">`) |
+| `POST /api/voice/turn` | Twilio form (`SpeechResult`) | TwiML; one model call per caller turn (strict JSON: `say, end_call, flag_for_colleague, agreed_change`) |
+| `POST /api/voice/finish` | Twilio form | TwiML; runs the conversation through the call agent (same rules check as `/api/calls/analyze`) to apply the agreed booking change, then keeps listening |
+| `POST /api/voice/dial-done` | Twilio form | TwiML; ends the call after the rep leg, or apologises if the rep could not be reached |
+
+The `/api/voice/*` routes are called by Twilio, not by the web app.
+
+## Paper job sheets (`#/sheet` page, Desk tab)
+
+A photo of a paper job sheet is read by a vision model (strict JSON), then plain code matches the customer, finds the contract active on the visit date and prices a draft invoice. Sheets live in memory (last 30).
+
+| Route | Body / query | Returns |
+|---|---|---|
+| `POST /api/jobsheets` | multipart `photo` (JPEG/PNG/WebP/GIF, max 12 MB) | `{ok, sheet}`; sheet = `{id, at, status, detail, photo_url, model, extracted, match, contract, invoice, warnings, approved_at}`; 422 not an image or too large |
+| `GET /api/jobsheets` | | `{sheets}` |
+| `GET /api/jobsheets/{id}` | | The sheet; 404 unknown |
+| `GET /api/jobsheets/{id}/photo` | | The stored image |
+| `POST /api/jobsheets/{id}/customer` | `{customer_id}` | `{ok, sheet}`; corrects the matched customer and reprices |
+| `POST /api/jobsheets/{id}/approve` | | `{ok, sheet}`; the draft invoice gets a number and joins the customer's invoices (unpaid, due in 30 days, in memory); 409 if not a draft |
+| `POST /api/jobsheets/{id}/reject` | | `{ok, sheet}` |
