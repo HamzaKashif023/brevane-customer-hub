@@ -27,7 +27,7 @@ export default function App() {
   const [route, setRoute] = useState<Route>(parseHash)
   // Remember the last selection of each view when switching tabs.
   const [lastCustomer, setLastCustomer] = useState<string | null>(route.customerId)
-  const [lastJob, setLastJob] = useState<string | null>(route.jobId)
+  const [lastJob, setLastJob] = useState<string | null>(route.view === 'schedule' ? route.jobId : null)
 
   useEffect(() => {
     const onHash = () => setRoute(parseHash())
@@ -37,7 +37,7 @@ export default function App() {
 
   useEffect(() => {
     if (route.customerId) setLastCustomer(route.customerId)
-    if (route.jobId) setLastJob(route.jobId)
+    if (route.view === 'schedule' && route.jobId) setLastJob(route.jobId)
   }, [route])
 
   const go = (view: View, id: string | null) => {
@@ -56,8 +56,6 @@ export default function App() {
       : route.view === 'schedule'
         ? 'Dispatch board for 1 to 5 December'
         : 'Deadlines, callbacks, invoice checks and job sheets'
-
-  const today = new Date().toLocaleDateString('en-GB', { weekday: 'long', day: 'numeric', month: 'long' })
 
   return (
     <div className="flex min-h-screen bg-slate-50 text-slate-900">
@@ -87,8 +85,7 @@ export default function App() {
       <div className="flex min-w-0 flex-1 flex-col">
         <header className="sticky top-0 z-20 flex items-end gap-4 border-b border-slate-200 bg-slate-50/90 px-8 pt-5 pb-4 backdrop-blur">
           <div className="min-w-0">
-            <div className="text-[11px] tracking-[0.14em] text-slate-500 uppercase">{today}</div>
-            <h1 className="mt-0.5 truncate text-[28px] leading-tight text-slate-900">{title}</h1>
+            <h1 className="truncate text-[28px] leading-tight text-slate-900">{title}</h1>
           </div>
           <p className="hidden min-w-0 truncate pb-1.5 text-sm text-slate-500 lg:block">{subtitle}</p>
           <div className="ml-auto flex items-center gap-2 pb-1">
