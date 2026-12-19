@@ -427,7 +427,7 @@ export const api = {
   callbackDone: (id: number) => req<{ ok: boolean }>(`/callbacks/live/${id}/called-back`, { method: 'POST' }),
   phoneHangup: () => req<{ ok: boolean; missed: boolean; event: CallEvent | null }>('/phone/hangup', { method: 'POST' }),
   phoneConfig: () => req<PhoneConfig>('/phone/config'),
-  phoneVoiceToken: () => req<{ token: string; identity: string; expires_in: number }>('/phone/voice-token'),
+  phoneVoiceToken: () => req<{ token: string; identity: string; expires_in: number; ice_servers?: RTCIceServer[] }>('/phone/voice-token'),
   phoneDial: () => req<{ ok: boolean; via: string; event: CallEvent | null }>('/phone/dial', { method: 'POST' }),
   changeJob: (id: string, action: BoardAction, date?: string, slot?: string) =>
     req<{ ok: boolean; event: BoardEvent }>(`/jobs/${encodeURIComponent(id)}/change`, {

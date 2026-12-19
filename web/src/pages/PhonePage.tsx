@@ -63,7 +63,8 @@ export function PhonePage() {
       const [{ Device }, tok] = await Promise.all([import('@twilio/voice-sdk'), api.phoneVoiceToken()])
       const d = new Device(tok.token, { logLevel: 'error' }) as unknown as VoiceDevice
       device.current = d
-      const c = await d.connect()
+      const ice = tok.ice_servers?.length ? { rtcConfiguration: { iceServers: tok.ice_servers } } : {}
+      const c = await d.connect(ice)
       call.current = c
       setPhase('ringing')
       c.on('accept', () => setPhase('live'))
@@ -72,7 +73,7 @@ export function PhonePage() {
       c.on('reject', () => setPhase('ended'))
       c.on('error', (err: unknown) => {
         const msg = (err as { message?: string })?.message ?? String(err)
-        setNote(`Audio call failed (${msg}).`)
+        setNote(`The audio could not connect on this network (${msg}). Try again, switch between Wi-Fi and mobile data, or use “Ring without audio”.`)
         setPhase('error')
       })
     } catch (e) {

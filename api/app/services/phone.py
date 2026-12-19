@@ -87,7 +87,22 @@ def voice_token(ttl: int = 600) -> dict:
         json.dumps(payload, separators=(",", ":")).encode()
     )
     sig = hmac.new(env["TWILIO_API_KEY_SECRET"].encode(), signing.encode(), hashlib.sha256).digest()
-    return {"token": signing + "." + _b64(sig), "identity": ident, "expires_in": ttl}
+    return {"token": signing + "." + _b64(sig), "identity": ident, "expires_in": ttl, "ice_servers": _ice_servers(env)}
+
+
+def _ice_servers(env: dict) -> list[dict]:
+    """Twilio TURN relays (incl. TCP/TLS 443) so the call's audio gets through Wi-Fi that blocks UDP."""
+    try:
+        r = httpx.post(f"https://api.twilio.com/2010-04-01/Accounts/{env['TWILIO_ACCOUNT_SID']}/Tokens.json",
+                       auth=(env["TWILIO_API_KEY_SID"], env["TWILIO_API_KEY_SECRET"]), data={"Ttl": "3600"}, timeout=8.0)
+        out = []
+        for s in r.json().get("ice_servers", []):
+            url = s.get("urls") or s.get("url")
+            if url:
+                out.append({k: v for k, v in {"urls": url, "username": s.get("username"), "credential": s.get("credential")}.items() if v})
+        return out
+    except Exception:
+        return []
 
 
 def dial() -> dict:
