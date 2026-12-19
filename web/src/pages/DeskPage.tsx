@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState } from 'react'
+import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { toast } from 'sonner'
 import { CheckIcon, ClockIcon, PauseIcon, PhoneMissedIcon, PlayIcon, ReceiptIcon, ScanLineIcon } from 'lucide-react'
 import { Button } from '@/components/ui/button'
@@ -102,7 +102,7 @@ function clockState(j: PromiseJob, now: number) {
   const started = j.started ? ms(j.started) : null
   if (now < req) return null
   if (started !== null && started <= now)
-    return { kind: started <= dl ? 'met' : 'missed', pct: 100, label: `Technician started ${hhmm(started)}` }
+    return { kind: started <= dl ? 'met' : 'missed', pct: 100, left: Infinity, label: `Technician started ${hhmm(started)}` }
   const pct = ((now - req) / Math.max(1, dl - req)) * 100
   const left = dl - now
   const h = Math.floor(Math.abs(left) / 3600000)
@@ -110,6 +110,7 @@ function clockState(j: PromiseJob, now: number) {
   return {
     kind: pct >= 100 ? 'late' : pct >= 75 ? 'orange' : pct >= 50 ? 'yellow' : 'green',
     pct,
+    left,
     label: left >= 0 ? `${h} h ${m} min left` : `Late by ${h} h ${m} min`,
   }
 }
@@ -142,9 +143,30 @@ function Promises({ onOpenCustomer }: { onOpenCustomer: (id: string) => void }) 
     return () => clearInterval(t)
   }, [playing, range])
 
+  // rows glide to their new place when the order changes
+  const listRef = useRef<HTMLUListElement>(null)
+  const tops = useRef(new Map<string, number>())
+  useLayoutEffect(() => {
+    const next = new Map<string, number>()
+    listRef.current?.querySelectorAll<HTMLElement>('[data-flip]').forEach((el) => {
+      const id = el.dataset.flip!
+      const top = el.offsetTop
+      const prev = tops.current.get(id)
+      next.set(id, top)
+      if (prev !== undefined && prev !== top)
+        el.animate([{ transform: `translateY(${prev - top}px)` }, { transform: 'translateY(0)' }], { duration: 350, easing: 'ease-out' })
+    })
+    tops.current = next
+  })
+
   if (error) return <ErrorBox>{error}</ErrorBox>
   if (!data || !range || now === null) return <Loading />
-  const visible = data.jobs.map((j) => ({ j, s: clockState(j, now) })).filter((x) => x.s)
+  // most urgent first: broken and still open at the very top, then the least time left; finished jobs sink to the bottom
+  const rank = (k: string) => (k === 'met' ? 2 : k === 'missed' ? 1 : 0)
+  const visible = data.jobs
+    .map((j) => ({ j, s: clockState(j, now) }))
+    .filter((x) => x.s)
+    .sort((a, b) => rank(a.s!.kind) - rank(b.s!.kind) || a.s!.left - b.s!.left || ms(a.j.requested) - ms(b.j.requested))
 
   return (
     <div className="space-y-4">
@@ -208,9 +230,9 @@ function Promises({ onOpenCustomer }: { onOpenCustomer: (id: string) => void }) 
         {visible.length === 0 ? (
           <p className="mt-3 text-sm text-slate-500">No breakdown requested yet at {hhmm(now)}.</p>
         ) : (
-          <ul className="mt-3 divide-y divide-slate-100">
+          <ul ref={listRef} className="mt-3 divide-y divide-slate-100">
             {visible.map(({ j, s }) => (
-              <li key={j.visit_id} className="-mx-2 flex flex-wrap items-center gap-x-3 gap-y-1 rounded-md px-2 py-2.5 text-sm hover:bg-slate-50">
+              <li key={j.visit_id} data-flip={j.visit_id} className="-mx-2 flex flex-wrap items-center gap-x-3 gap-y-1 rounded-md px-2 py-2.5 text-sm hover:bg-slate-50">
                 <span className={cn('size-2.5 shrink-0 rounded-full', CLOCK_STYLE[s!.kind])} />
                 <span className="w-44 min-w-0 truncate">
                   <CustomerLink id={j.customer_id} name={j.customer_name} onOpen={onOpenCustomer} />
