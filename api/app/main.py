@@ -13,7 +13,7 @@ for _k in ("ANTHROPIC_API_KEY", "OPENAI_API_KEY"):
     if not os.environ.get(_k, "").strip():
         os.environ.pop(_k, None)
 
-from fastapi import FastAPI, Header, HTTPException, Query  # noqa: E402
+from fastapi import FastAPI, File, Form, Header, HTTPException, Query, UploadFile  # noqa: E402
 from fastapi.middleware.cors import CORSMiddleware  # noqa: E402
 from fastapi.responses import JSONResponse  # noqa: E402
 from pydantic import BaseModel  # noqa: E402
@@ -21,6 +21,8 @@ from pydantic import BaseModel  # noqa: E402
 from app import ai  # noqa: E402
 from app.services import customers as customers_svc  # noqa: E402
 from app.services.calls import CALLS  # noqa: E402
+from app.services import call_agent  # noqa: E402
+from app.services.board import BOARD, BoardError  # noqa: E402
 from app.services import notify as notify_svc  # noqa: E402
 from app.services import timeline as timeline_svc  # noqa: E402
 from app.services.data import DATA_DIR, get_store  # noqa: E402
@@ -31,6 +33,7 @@ async def lifespan(_app: FastAPI):
     store = get_store()
     store.load()  # everything in memory once (~6 s)
     CALLS.build(store)  # phone -> customer index
+    BOARD.start(store)  # live board + auto-send watcher
     print(f"[brevane] data loaded from {DATA_DIR} in {store.load_seconds}s: {store.counts()}", flush=True)
     yield
 
@@ -59,6 +62,28 @@ class IncomingCallIn(BaseModel):
 
 class SimulateCallIn(BaseModel):
     customer_id: str | None = None
+
+
+class BoardChangeIn(BaseModel):
+    action: Literal["part_received", "book_visit", "reschedule", "technician_on_way", "job_done"]
+    date: str | None = None
+    slot: str | None = None
+
+
+class AutoSendIn(BaseModel):
+    enabled: bool
+
+
+class AnalyzeIn(BaseModel):
+    transcript: str
+    customer_id: str | None = None
+    job_id: str | None = None
+    source: Literal["sample", "recording", "typed", "aircall"] = "typed"
+    auto_apply: bool = True
+
+
+def _board_err(e: BoardError):
+    return JSONResponse({"ok": False, "detail": e.detail}, status_code=e.status)
 
 
 @app.get("/api/health")
@@ -91,7 +116,7 @@ def customer_detail(customer_id: str):
 
 @app.get("/api/jobs")
 def jobs(date: str | None = None, branch: Literal["paris", "lyon"] | None = None,
-         status: Literal["planifiee", "en_cours", "en_attente_piece"] | None = None):
+         status: Literal["planifiee", "en_cours", "en_attente_piece", "terminee"] | None = None):
     return timeline_svc.list_jobs(get_store(), date, branch, status)
 
 
@@ -126,6 +151,86 @@ def job_notify(job_id: str, body: NotifyIn):
 def chat(body: ChatIn):
     fn = ai.ask_claude if body.provider == "anthropic" else ai.ask_openai
     return fn(body.prompt, body.system)
+
+
+# ---------------------------------------------------------------- live board + auto-send
+@app.post("/api/jobs/{job_id}/change")
+def job_change(job_id: str, body: BoardChangeIn):
+    try:
+        return {"ok": True, "event": BOARD.apply(job_id.strip(), body.action, date=body.date, slot=body.slot,
+                                                 source="dispatcher")}
+    except BoardError as e:
+        return _board_err(e)
+
+
+@app.get("/api/board/events")
+def board_events(after: int = 0):
+    return {"events": BOARD.list(after), "auto_send": BOARD.auto_send, "emails_sent": BOARD.emails_sent}
+
+
+@app.post("/api/board/auto-send")
+def board_auto_send(body: AutoSendIn):
+    BOARD.auto_send = body.enabled
+    return {"auto_send": BOARD.auto_send}
+
+
+@app.post("/api/board/reset")
+def board_reset():
+    BOARD.reset()
+    call_agent.LOG.reset()
+    return {"ok": True}
+
+
+# ---------------------------------------------------------------- AI call agent
+@app.get("/api/jobs/{job_id}/sample-calls")
+def sample_calls(job_id: str):
+    return {"samples": call_agent.samples(get_store(), job_id.strip())}
+
+
+@app.post("/api/calls/transcribe")
+async def calls_transcribe(audio: UploadFile = File(...)):
+    data = await audio.read()
+    if len(data) > 20_000_000:
+        return JSONResponse({"ok": False, "detail": "Recording is over 20 MB."}, status_code=413)
+    try:
+        return {"ok": True, **call_agent.transcribe(data, audio.filename or "call.webm")}
+    except BoardError as e:
+        return _board_err(e)
+
+
+@app.post("/api/calls/analyze")
+def calls_analyze(body: AnalyzeIn):
+    store = get_store()
+    cid = body.customer_id
+    if not cid and body.job_id and body.job_id in store.jobs_by_id:
+        cid = store.jobs_by_id[body.job_id]["client_ref"]
+    if not cid:
+        return JSONResponse({"ok": False, "detail": "Give customer_id or job_id."}, status_code=422)
+    try:
+        return {"ok": True, "call": call_agent.analyze(store, body.transcript, cid, body.source, body.job_id, body.auto_apply)}
+    except BoardError as e:
+        return _board_err(e)
+
+
+@app.get("/api/calls/agent")
+def calls_agent_log(job_id: str | None = None):
+    return {"calls": call_agent.LOG.list(job_id)}
+
+
+@app.post("/api/calls/agent/{call_id}/approve")
+def calls_agent_approve(call_id: int):
+    try:
+        return {"ok": True, "call": call_agent.approve(get_store(), call_id)}
+    except BoardError as e:
+        return _board_err(e)
+
+
+@app.post("/api/calls/agent/{call_id}/dismiss")
+def calls_agent_dismiss(call_id: int):
+    try:
+        return {"ok": True, "call": call_agent.dismiss(call_id)}
+    except BoardError as e:
+        return _board_err(e)
 
 
 # ---------------------------------------------------------------- live incoming-call card

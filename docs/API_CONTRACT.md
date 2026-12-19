@@ -96,3 +96,21 @@ Polling (every 2 s) → `{ "events": [CallEvent, ...] }` newest last, only ids >
 ### GET /api/calls/demo
 `{ "demo_customer_id": str|null, "demo_customer_name": str|null, "phone_configured": bool, "twilio_number": str|null }`
 The card itself reuses `GET /api/customers/{id}`.
+
+## Live board, auto-send and AI call agent
+
+Board changes live in memory on top of the 1–5 Dec export; `POST /api/board/reset` undoes them. Every change is an event; a watcher sends the matching customer email through n8n on its own (when auto-send is on, capped at `MAX_AUTO_EMAILS`, default 40).
+
+| Route | Body / query | Returns |
+|---|---|---|
+| `POST /api/jobs/{id}/change` | `{action, date?, slot?}`, action ∈ part_received, book_visit, reschedule, technician_on_way, job_done | `{ok, event}`; 409 if not allowed from the current status, 422 bad date/slot |
+| `GET /api/board/events?after=` | | `{events, auto_send, emails_sent}`; each event has `notification.state` ∈ queued, sending, sent, failed, skipped, off |
+| `POST /api/board/auto-send` | `{enabled}` | `{auto_send}` |
+| `POST /api/board/reset` | | `{ok}` (also clears the call-agent log) |
+| `GET /api/jobs/{id}/sample-calls` | | `{samples: [{key, title, expect, transcript, label}]}`: synthetic, labelled |
+| `POST /api/calls/transcribe` | multipart `audio` | `{ok, text, model}` |
+| `POST /api/calls/analyze` | `{transcript, job_id? , customer_id?, source, auto_apply?}` | `{ok, call}`; `call.status` ∈ applied, needs_review, no_change, rejected_by_rules, error |
+| `GET /api/calls/agent?job_id=` | | `{calls}` |
+| `POST /api/calls/agent/{id}/approve` · `/dismiss` | | `{ok, call}` |
+
+`GET /api/jobs/{id}/timeline` now also returns `board: {allowed_actions, auto_send, events, slots}` and each step's `notifications`. Job status may be `terminee` (job done).

@@ -93,11 +93,51 @@ export function TimelineStep({ jobId, step, isLast }: { jobId: string; step: Ste
           <MessagePreview message={step.message} />
         </div>
 
+        {(step.notifications ?? []).map((n) => (
+          <div
+            key={n.event_id}
+            className={cn(
+              'mt-2 rounded-md border p-2 text-xs',
+              n.state === 'sent' && 'border-emerald-200 bg-emerald-50 text-emerald-900',
+              (n.state === 'queued' || n.state === 'sending') && 'border-indigo-200 bg-indigo-50 text-indigo-900',
+              (n.state === 'failed' || n.state === 'skipped') && 'border-red-200 bg-red-50 text-red-800',
+              n.state === 'off' && 'bg-slate-50 text-slate-600',
+            )}
+          >
+            {n.state === 'sent' ? (
+              <>
+                <CheckIcon className="mr-1 inline size-3.5" />
+                <b>Sent automatically</b> at {n.at?.slice(11, 16)} to {n.to} after board change #{n.event_id} ({n.source_label})
+                {n.n8n_execution && <span> · n8n execution <span className="font-mono">{n.n8n_execution}</span></span>}
+                {n.sms && (
+                  <div className="mt-1 flex flex-wrap items-start gap-1.5 text-slate-700">
+                    <span className="inline-flex h-5 shrink-0 items-center rounded bg-slate-200 px-1.5 text-[11px] font-medium">
+                      Simulated SMS — not sent
+                    </span>
+                    {n.sms.text}
+                  </div>
+                )}
+              </>
+            ) : n.state === 'queued' || n.state === 'sending' ? (
+              <>
+                <Loader2Icon className="mr-1 inline size-3.5 animate-spin" />
+                Sending automatically after board change #{n.event_id} ({n.source_label})…
+              </>
+            ) : n.state === 'off' ? (
+              <>Board change #{n.event_id} ({n.source_label}): auto-send was off, no email.</>
+            ) : (
+              <>
+                <b>Automatic send failed</b> after board change #{n.event_id}: {n.detail}
+              </>
+            )}
+          </div>
+        ))}
+
         {reached && step.message && (
           <div className="mt-2 space-y-2">
-            <Button size="sm" variant={step.state === 'current' ? 'default' : 'outline'} onClick={notify} disabled={send.kind === 'sending'}>
+            <Button size="sm" variant="ghost" className="h-7 text-xs text-muted-foreground" onClick={notify} disabled={send.kind === 'sending'}>
               {send.kind === 'sending' ? <Loader2Icon className="animate-spin" /> : <SendIcon />}
-              {send.kind === 'sending' ? 'Sending…' : send.kind === 'ok' ? 'Resend email (demo inbox)' : 'Send email to customer (demo inbox)'}
+              {send.kind === 'sending' ? 'Sending…' : 'Send again by hand (demo inbox)'}
             </Button>
 
             {send.kind === 'ok' && (

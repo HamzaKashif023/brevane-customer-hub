@@ -4,11 +4,13 @@ const JOB_STYLES: Record<string, string> = {
   planifiee: 'bg-sky-100 text-sky-800',
   en_cours: 'bg-emerald-100 text-emerald-800',
   en_attente_piece: 'bg-orange-100 text-orange-800',
+  terminee: 'bg-slate-800 text-white',
 }
 const JOB_LABELS: Record<string, string> = {
   planifiee: 'Scheduled',
   en_cours: 'In progress',
   en_attente_piece: 'Waiting for part',
+  terminee: 'Job done',
 }
 
 export function JobStatusBadge({ status, label }: { status: string | null | undefined; label?: string | null }) {

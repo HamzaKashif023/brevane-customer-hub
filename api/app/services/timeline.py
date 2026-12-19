@@ -21,6 +21,7 @@ STATUS_LABEL = {
     "planifiee": "Scheduled",
     "en_cours": "Technician on the way / on site",
     "en_attente_piece": "Waiting for part",
+    "terminee": "Job done",
 }
 TYPE_LABEL = {"depannage": "Repair", "revisite": "Return visit with part", "preventive": "Preventive visit"}
 STEP_LABEL = {
@@ -85,7 +86,9 @@ def job_item(store: Store, j: dict) -> dict:
         "technician": j["technicien"] or None,
         "technician_name": store.staff_name(j["technicien"]),
         "status": j["statut"],
-        "status_label": STATUS_LABEL.get(j["statut"], j["statut"]),
+        "status_label": ("Part received, visit to book" if j["statut"] == "en_attente_piece" and j.get("_part_received")
+                         else STATUS_LABEL.get(j["statut"], j["statut"])),
+        "changed_live": bool(j.get("_events")),
         "part_expected": j["piece_attendue"] or None,
         "origin_visit": j["intervention_origine"] or None,
         "dispatch_note": j["notes_dispatch"] or None,
@@ -155,9 +158,11 @@ def build_message(step: str, state: str, ctx: dict) -> dict:
     elif step == "visit_booked":
         kind = ctx["type_label"].lower()
         kind = kind if "visit" in kind else f"{kind} visit"
-        subject = f"{name} – visit booked {('for ' + d) if d else ''}".strip()
+        moved = ctx.get("rescheduled")
+        subject = f"{name} – visit {'moved to' if moved else 'booked'} {('' if moved else 'for ') + d if d else ''}".strip()
         lines = [
-            f"We have booked a {kind} for {equip} {when}.",
+            (f"As agreed on the phone, your {kind} for {equip} has been moved to {when}." if moved
+             else f"We have booked a {kind} for {equip} {when}."),
             f"It will be carried out by {tech} from our technical team." if tech else "",
             "Please make sure the equipment is accessible. If this time no longer suits you, simply reply to this message.",
         ]
@@ -198,13 +203,26 @@ def timeline(store: Store, job_id: str) -> dict | None:
         part = {"ref": j["piece_attendue"], "label": None, "stock_paris": None, "stock_lyon": None}
     origin = store.history.get(j["intervention_origine"]) if j["intervention_origine"] else None
     src = store.jobs_src
-    booked = status in ("planifiee", "en_cours")
+    booked = status in ("planifiee", "en_cours", "terminee")
+    from app.services.board import BOARD, SLOTS
+    events = BOARD.list(job_id=job_id)
+
+    def live(*actions):
+        """Latest live board event for these actions, as evidence text."""
+        ev = next((e for e in reversed(events) if e["action"] in actions), None)
+        if not ev:
+            return None
+        why = f" — {ev['reason']}" if ev.get("reason") else ""
+        return (f"Live board change #{ev['id']} at {ev['at'][11:16]} by {ev['source_label']}: {ev['action_label']}"
+                f" (status {ev['before']['status']} → {ev['after']['status']}){why}")
     slot_start = (j["creneau_prevu"] or "").split("-")[0]
 
     ctx = {
         "job_id": job_id, "customer_name": item["customer_name"], "equipment": eq, "part": part,
         "tech_first": store.staff_first_name(j["technicien"]), "date": j["date_prevue"], "slot": j["creneau_prevu"],
         "origin_date": origin["date"] if origin else None, "type_label": item["type_label"],
+        "rescheduled": bool(events) and next((e["action"] for e in reversed(events)
+                                              if e["action"] in ("book_visit", "reschedule")), None) == "reschedule",
     }
 
     steps = []
@@ -226,7 +244,9 @@ def timeline(store: Store, job_id: str) -> dict | None:
         if part and (part["stock_paris"] is not None or part["stock_lyon"] is not None):
             stock_txt = (f" — Store stock (stock/stock_magasins.csv): Gennevilliers {part['stock_paris']}, "
                          f"Vénissieux {part['stock_lyon']}")
-        if status == "en_attente_piece":
+        if live("part_received", "book_visit"):
+            add("part_arrived", "done", None, live("part_received", "book_visit"))
+        elif status == "en_attente_piece":
             add("part_arrived", "current", None,
                 f"{src}: statut = en_attente_piece; dispatch note: « {_quote(note)} »{stock_txt}")
         elif booked and RECEIVED_RE.search(note or ""):
@@ -237,18 +257,27 @@ def timeline(store: Store, job_id: str) -> dict | None:
     # visit_booked
     if booked:
         add("visit_booked", "done", f"{j['date_prevue']}T{slot_start}" if slot_start else j["date_prevue"],
-            f"{src}: statut = {status}, date_prevue {j['date_prevue']}, creneau_prevu {j['creneau_prevu']}, "
+            live("book_visit", "reschedule") or f"{src}: statut = {status}, date_prevue {j['date_prevue']}, creneau_prevu {j['creneau_prevu']}, "
             f"technicien {j['technicien']}")
     else:
         add("visit_booked", "upcoming", None,
             f"{src}: statut = {status} — date_prevue {j['date_prevue']} is filled in but not confirmed until the part is received")
     # technician_on_way
-    if status == "en_cours":
+    if live("technician_on_way"):
+        add("technician_on_way", "done", j["date_prevue"], live("technician_on_way"))
+    elif status in ("en_cours", "terminee"):
         add("technician_on_way", "done", j["date_prevue"], f"{src}: statut = en_cours; dispatch note: « {_quote(note)} »")
     else:
         add("technician_on_way", "upcoming", None, None)
     # job_done
-    add("job_done", "upcoming", None, None)
+    if status == "terminee":
+        add("job_done", "done", None, live("job_done"))
+    else:
+        add("job_done", "upcoming", None, None)
+
+    for s in steps:  # automatic sends recorded by the watcher for this step
+        s["notifications"] = [{"event_id": e["id"], "at": e["at"], "source_label": e["source_label"],
+                               **e["notification"]} for e in events if e["step"] == s["key"]]
 
     return {
         "job": item,
@@ -258,4 +287,6 @@ def timeline(store: Store, job_id: str) -> dict | None:
         "part": part,
         "origin_visit": {k: origin[k] for k in ("id", "date", "technician", "summary", "source")} if origin else None,
         "steps": steps,
+        "board": {"allowed_actions": BOARD.allowed_actions(j), "auto_send": BOARD.auto_send,
+                  "events": events, "slots": SLOTS},
     }

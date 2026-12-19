@@ -4,7 +4,7 @@
 const BASE = ((import.meta.env.VITE_API_BASE as string | undefined) ?? '').replace(/\/$/, '') + '/api'
 
 export type Branch = 'paris' | 'lyon'
-export type JobStatus = 'planifiee' | 'en_cours' | 'en_attente_piece'
+export type JobStatus = 'planifiee' | 'en_cours' | 'en_attente_piece' | 'terminee'
 export type StepKey = 'visit_booked' | 'technician_on_way' | 'part_ordered' | 'part_arrived' | 'job_done'
 export type StepState = 'done' | 'current' | 'upcoming'
 export type InvoiceStatus = 'paid' | 'unpaid' | 'overdue'
@@ -148,6 +148,7 @@ export type Job = {
   part_expected: string | null
   origin_visit: string | null
   dispatch_note: string | null
+  changed_live?: boolean
   source?: string | null
 }
 export type JobsResult = { jobs: Job[]; total: number }
@@ -161,6 +162,68 @@ export type TimelineStep = {
   date: string | null
   evidence: string | null
   message: StepMessage | null
+  notifications?: StepNotification[]
+}
+export type NotificationState = 'queued' | 'sending' | 'sent' | 'failed' | 'skipped' | 'off'
+export type Notification = {
+  state: NotificationState
+  at?: string
+  to?: string
+  gmail_message_id?: string | null
+  n8n_execution?: string | null
+  subject?: string
+  sms?: { mock: boolean; text: string | null; note: string | null } | null
+  detail?: string
+}
+export type StepNotification = Notification & { event_id: number; source_label: string }
+export type BoardAction = 'part_received' | 'book_visit' | 'reschedule' | 'technician_on_way' | 'job_done'
+export type BoardEvent = {
+  id: number
+  at: string
+  job_id: string
+  customer_id: string
+  customer_name: string
+  action: BoardAction
+  action_label: string
+  source: 'dispatcher' | 'call_agent' | 'rep_approved'
+  source_label: string
+  reason: string | null
+  call_id: number | null
+  before: { status: string; date: string; slot: string }
+  after: { status: string; date: string; slot: string }
+  step: StepKey
+  notification: Notification
+}
+export type BoardEventsResult = { events: BoardEvent[]; auto_send: boolean; emails_sent: number }
+export type SampleCall = { key: string; title: string; expect: string; transcript: string; label: string }
+export type CallDecision = {
+  intent: string
+  job_id: string | null
+  action: 'book_visit' | 'reschedule' | 'none'
+  date: string | null
+  slot: string | null
+  confidence: number
+  needs_human: boolean
+  summary: string
+  reasoning: string
+  evidence_quote: string | null
+  follow_up_for_rep: string | null
+}
+export type CallAnalysis = {
+  id: number
+  at: string
+  source: string
+  customer_id: string
+  customer_name: string | null
+  job_id: string | null
+  transcript: string
+  model: string
+  status: 'applied' | 'needs_review' | 'no_change' | 'rejected_by_rules' | 'dismissed' | 'error'
+  detail?: string
+  decision?: CallDecision
+  validation?: { ok: boolean; change: boolean; detail: string }
+  event_id?: number
+  applied_by?: string
 }
 export type Timeline = {
   job: Job
@@ -169,6 +232,7 @@ export type Timeline = {
   part: { ref: string; label: string | null; stock_paris: number | null; stock_lyon: number | null } | null
   origin_visit: { id: string; date: string | null; technician: string | null; summary: string | null; source: string | null } | null
   steps: TimelineStep[]
+  board?: { allowed_actions: BoardAction[]; auto_send: boolean; events: BoardEvent[]; slots: string[] }
 }
 
 export type NotifyResult = {
@@ -260,4 +324,31 @@ export const api = {
       body: JSON.stringify(customerId ? { customer_id: customerId } : {}),
     }),
   callsDemo: () => req<CallsDemo>('/calls/demo'),
+  changeJob: (id: string, action: BoardAction, date?: string, slot?: string) =>
+    req<{ ok: boolean; event: BoardEvent }>(`/jobs/${encodeURIComponent(id)}/change`, {
+      method: 'POST',
+      body: JSON.stringify({ action, date, slot }),
+    }),
+  boardEvents: (after?: number) => req<BoardEventsResult>(`/board/events${qs({ after })}`),
+  setAutoSend: (enabled: boolean) =>
+    req<{ auto_send: boolean }>('/board/auto-send', { method: 'POST', body: JSON.stringify({ enabled }) }),
+  resetBoard: () => req<{ ok: boolean }>('/board/reset', { method: 'POST' }),
+  sampleCalls: (id: string) => req<{ samples: SampleCall[] }>(`/jobs/${encodeURIComponent(id)}/sample-calls`),
+  analyzeCall: (jobId: string, transcript: string, source: 'sample' | 'recording' | 'typed') =>
+    req<{ ok: boolean; call: CallAnalysis }>('/calls/analyze', {
+      method: 'POST',
+      body: JSON.stringify({ job_id: jobId, transcript, source }),
+    }),
+  agentCalls: (jobId?: string) => req<{ calls: CallAnalysis[] }>(`/calls/agent${qs({ job_id: jobId })}`),
+  approveCall: (id: number) => req<{ ok: boolean; call: CallAnalysis }>(`/calls/agent/${id}/approve`, { method: 'POST' }),
+  dismissCall: (id: number) => req<{ ok: boolean; call: CallAnalysis }>(`/calls/agent/${id}/dismiss`, { method: 'POST' }),
+  /** multipart upload: do not set Content-Type, the browser adds the boundary */
+  transcribe: async (blob: Blob): Promise<{ ok: boolean; text: string; model: string }> => {
+    const fd = new FormData()
+    fd.append('audio', blob, 'call.webm')
+    const res = await fetch(`${BASE}/calls/transcribe`, { method: 'POST', body: fd })
+    const body = await res.json().catch(() => null)
+    if (!res.ok || !body?.ok) throw new ApiError(res.status, body?.detail || `Transcription failed (${res.status})`)
+    return body
+  },
 }

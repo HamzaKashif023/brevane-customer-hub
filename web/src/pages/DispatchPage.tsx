@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react'
+import { useCallback, useEffect, useMemo, useState } from 'react'
 import { ArrowRightIcon, CalendarDaysIcon, InfoIcon, PackageIcon, RefreshCwIcon, WrenchIcon } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Skeleton } from '@/components/ui/skeleton'
@@ -7,6 +7,9 @@ import { Empty, ErrorBox } from '@/components/Section'
 import { SourceTag } from '@/components/SourceTag'
 import { JobStatusBadge, PriorityBadge } from '@/components/StatusBadge'
 import { TimelineStep } from '@/components/TimelineStep'
+import { JobControls } from '@/components/JobControls'
+import { CallAgentPanel } from '@/components/CallAgentPanel'
+import { BoardActivity } from '@/components/BoardActivity'
 import { api, type Branch, type Job, type JobStatus, type Timeline } from '@/lib/api'
 import { fmtDate, fmtShortDate } from '@/lib/format'
 import { cn } from '@/lib/utils'
@@ -30,6 +33,8 @@ export function DispatchPage({
   const [jobs, setJobs] = useState<Job[] | null>(null)
   const [error, setError] = useState<string | null>(null)
   const [reload, setReload] = useState(0)
+  const [boardVersion, setBoardVersion] = useState(0)
+  const bumpBoard = useCallback(() => setBoardVersion((n) => n + 1), [])
 
   useEffect(() => {
     let alive = true
@@ -42,7 +47,7 @@ export function DispatchPage({
     return () => {
       alive = false
     }
-  }, [day, branch, status, reload])
+  }, [day, branch, status, reload, boardVersion])
 
   const sorted = useMemo(
     () =>
@@ -60,6 +65,8 @@ export function DispatchPage({
           <strong>Demo:</strong> every email goes to a demo inbox, never to real customers. SMS are simulated.
         </span>
       </div>
+
+      <BoardActivity onBoardChange={bumpBoard} onSelectJob={onSelectJob} />
 
       {/* Filters */}
       <div className="flex flex-wrap items-center gap-x-4 gap-y-2 rounded-lg border bg-card px-3 py-2">
@@ -95,6 +102,7 @@ export function DispatchPage({
             <option value="planifiee">Scheduled</option>
             <option value="en_cours">In progress</option>
             <option value="en_attente_piece">Waiting for part</option>
+            <option value="terminee">Job done</option>
           </select>
         </FilterGroup>
         <Button size="icon-sm" variant="ghost" className="ml-auto" title="Refresh" aria-label="Refresh" onClick={() => setReload((n) => n + 1)}>
@@ -168,7 +176,7 @@ export function DispatchPage({
         {/* Timeline */}
         <section className="min-w-0">
           {jobId ? (
-            <JobTimeline key={jobId} jobId={jobId} onOpenCustomer={onOpenCustomer} />
+            <JobTimeline key={jobId} jobId={jobId} onOpenCustomer={onOpenCustomer} boardVersion={boardVersion} />
           ) : (
             <div className="flex h-64 flex-col items-center justify-center gap-2 rounded-lg border border-dashed text-sm text-muted-foreground">
               <CalendarDaysIcon className="size-6" />
@@ -181,9 +189,27 @@ export function DispatchPage({
   )
 }
 
-function JobTimeline({ jobId, onOpenCustomer }: { jobId: string; onOpenCustomer: (id: string) => void }) {
+function JobTimeline({
+  jobId,
+  onOpenCustomer,
+  boardVersion,
+}: {
+  jobId: string
+  onOpenCustomer: (id: string) => void
+  boardVersion: number
+}) {
   const [data, setData] = useState<Timeline | null>(null)
   const [error, setError] = useState<string | null>(null)
+  const [tick, setTick] = useState(0)
+  const refresh = () => setTick((n) => n + 1)
+
+  // While an automatic email is on its way, re-read the timeline every 1.5 s.
+  const pending = (data?.board?.events ?? []).some((e) => e.notification.state === 'queued' || e.notification.state === 'sending')
+  useEffect(() => {
+    if (!pending) return
+    const t = setTimeout(refresh, 1500)
+    return () => clearTimeout(t)
+  }, [pending, data])
 
   useEffect(() => {
     let alive = true
@@ -194,7 +220,7 @@ function JobTimeline({ jobId, onOpenCustomer }: { jobId: string; onOpenCustomer:
     return () => {
       alive = false
     }
-  }, [jobId])
+  }, [jobId, tick, boardVersion])
 
   if (error) return <ErrorBox>Could not load tracking for {jobId}: {error}</ErrorBox>
   if (!data)
@@ -297,8 +323,16 @@ function JobTimeline({ jobId, onOpenCustomer }: { jobId: string; onOpenCustomer:
         )}
       </div>
 
+      <JobControls key={`${job.status}-${job.date}-${job.slot}`} data={data} onChanged={refresh} />
+      <CallAgentPanel jobId={job.id} onChanged={refresh} />
+
       <div>
-        <h3 className="mb-2 text-sm font-semibold">Customer updates</h3>
+        <h3 className="mb-2 text-sm font-semibold">
+          Customer updates{' '}
+          <span className="text-[11px] font-normal text-muted-foreground">
+            · sent automatically when the job moves{data.board && !data.board.auto_send ? ' (auto-send is off)' : ''}
+          </span>
+        </h3>
         {steps.length === 0 ? (
           <Empty>No steps available for this job.</Empty>
         ) : (
