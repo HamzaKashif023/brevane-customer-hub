@@ -157,7 +157,7 @@ def promises():
 
 @app.get("/api/callbacks")
 def callbacks():
-    return INSIGHTS.missed_calls()
+    return INSIGHTS.missed_calls() | {"live": INSIGHTS.live_missed(get_store())}
 
 
 @app.get("/api/invoice-check")
@@ -229,6 +229,7 @@ def board_auto_send(body: AutoSendIn):
 def board_reset():
     BOARD.reset()
     call_agent.LOG.reset()
+    CALLS.reset()
     return {"ok": True}
 
 
@@ -324,6 +325,30 @@ def phone_voice_token():
         return phone_svc.voice_token()
     except phone_svc.PhoneError as e:
         return JSONResponse({"ok": False, "detail": e.detail}, status_code=e.status)
+
+
+@app.post("/api/phone/hangup")
+def phone_hangup():
+    return phone_svc.hang_up()
+
+
+@app.get("/api/calls/state")
+def calls_state(ids: str = ""):
+    wanted = [int(x) for x in ids.split(",") if x.strip().isdigit()]
+    return {"states": CALLS.states(wanted)}
+
+
+@app.post("/api/calls/{event_id}/answer")
+def calls_answer(event_id: int):
+    ev = CALLS.answer(event_id)
+    if ev is None:
+        return JSONResponse({"ok": False, "detail": f"Unknown call: {event_id}"}, status_code=404)
+    return {"ok": True, "event": ev}
+
+
+@app.post("/api/callbacks/live/{event_id}/called-back")
+def callbacks_live_done(event_id: int):
+    return {"ok": CALLS.mark_called_back(event_id)}
 
 
 @app.post("/api/phone/dial")

@@ -1,4 +1,5 @@
-import { useEffect, useMemo, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
+import { toast } from 'sonner'
 import { CheckIcon, ClockIcon, PauseIcon, PhoneMissedIcon, PlayIcon, ReceiptIcon } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Skeleton } from '@/components/ui/skeleton'
@@ -8,6 +9,7 @@ import { SourceTag } from '@/components/SourceTag'
 import {
   api,
   type Branch,
+  type Callback,
   type CallbacksResult,
   type InvoiceCheckResult,
   type PromiseJob,
@@ -241,6 +243,7 @@ function Callbacks({ onOpenCustomer }: { onOpenCustomer: (id: string) => void })
   const day = new Date(data.day).toLocaleDateString('en-GB', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' })
   return (
     <div className="space-y-3">
+      <LiveMissed onOpenCustomer={onOpenCustomer} />
       <div className="grid gap-2 sm:grid-cols-4">
         {[
           [`${st.calls_in_window}`, `support calls, ${day} ${data.window}`],
@@ -311,6 +314,109 @@ function Callbacks({ onOpenCustomer }: { onOpenCustomer: (id: string) => void })
           })}
         </ol>
       </div>
+    </div>
+  )
+}
+
+/** Calls missed on the live line right now: polls every 3 s, newest first. */
+function LiveMissed({ onOpenCustomer }: { onOpenCustomer: (id: string) => void }) {
+  const [items, setItems] = useState<Callback[]>([])
+  const [fresh, setFresh] = useState<Set<number>>(new Set())
+  const known = useRef<Set<number> | null>(null)
+  useEffect(() => {
+    let alive = true
+    let t: ReturnType<typeof setTimeout>
+    const tick = async () => {
+      try {
+        const r = await api.callbacks()
+        if (!alive) return
+        const live = r.live ?? []
+        if (known.current) {
+          const added = live.filter((q) => q.id != null && !known.current!.has(q.id)).map((q) => q.id!)
+          if (added.length) {
+            setFresh(new Set(added))
+            toast.warning('Missed call: added to the callback list.')
+          }
+        }
+        known.current = new Set(live.map((q) => q.id!))
+        setItems(live)
+      } catch {
+        /* keep polling */
+      }
+      if (alive) t = setTimeout(tick, 3000)
+    }
+    tick()
+    return () => {
+      alive = false
+      clearTimeout(t)
+    }
+  }, [])
+
+  return (
+    <div className="rounded-lg border-2 border-red-200 bg-white p-3">
+      <div className="flex flex-wrap items-center gap-2">
+        <span className="relative flex size-2.5">
+          <span className="absolute inline-flex size-full animate-ping rounded-full bg-red-400 opacity-75" />
+          <span className="relative inline-flex size-2.5 rounded-full bg-red-500" />
+        </span>
+        <h3 className="text-sm font-semibold">Missed on the live line today</h3>
+        <span className="text-[11px] text-muted-foreground">Updates by itself: a caller who hangs up before anyone answers lands here, ranked.</span>
+      </div>
+      {items.length === 0 ? (
+        <p className="mt-2 text-sm text-muted-foreground">No missed calls on the live line yet.</p>
+      ) : (
+        <ol className="mt-2 divide-y">
+          {[...items]
+            .sort((a, b) => Number(!!a.called_back) - Number(!!b.called_back) || b.score - a.score)
+            .map((q) => (
+              <li
+                key={q.id}
+                className={cn(
+                  'grid gap-2 py-2 text-sm md:grid-cols-[1fr_1fr_auto]',
+                  q.called_back && 'opacity-50',
+                  q.id != null && fresh.has(q.id) && 'animate-in fade-in slide-in-from-top-2 bg-red-50/60',
+                )}
+              >
+                <div className="min-w-0">
+                  <div className="flex flex-wrap items-center gap-1.5">
+                    <PhoneMissedIcon className="size-4 text-red-600" />
+                    <CustomerLink id={q.customer_id} name={q.customer_name} onOpen={onOpenCustomer} />
+                    {q.tier ? (
+                      <span className={cn('rounded px-1.5 text-[11px] font-medium', q.tier === 'Premium' ? 'bg-indigo-600 text-white' : 'bg-slate-200 text-slate-800')}>
+                        {q.tier}
+                      </span>
+                    ) : (
+                      <span className="rounded bg-slate-100 px-1.5 text-[11px] text-slate-600">no contract</span>
+                    )}
+                    {q.open_job && <span className="rounded bg-orange-100 px-1.5 text-[11px] text-orange-800">open job {q.open_job}</span>}
+                  </div>
+                  <div className="text-xs text-muted-foreground">
+                    {q.phone} · missed at {q.missed_at.join(', ')} · {q.what_happened}
+                  </div>
+                </div>
+                <div className="rounded-md bg-slate-50 p-1.5 text-xs text-slate-700">
+                  <span className="font-medium text-muted-foreground">Instant text: </span>
+                  {q.sms_mock}
+                </div>
+                <div>
+                  <Button
+                    size="sm"
+                    variant={q.called_back ? 'ghost' : 'default'}
+                    disabled={q.called_back}
+                    onClick={async () => {
+                      if (q.id == null) return
+                      await api.callbackDone(q.id).catch(() => null)
+                      setItems((list) => list.map((x) => (x.id === q.id ? { ...x, called_back: true } : x)))
+                    }}
+                  >
+                    {q.called_back ? <CheckIcon /> : null}
+                    {q.called_back ? 'Called back' : 'Mark called back'}
+                  </Button>
+                </div>
+              </li>
+            ))}
+        </ol>
+      )}
     </div>
   )
 }

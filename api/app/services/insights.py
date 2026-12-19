@@ -367,6 +367,30 @@ class Insights:
                                "missed_callers": len(queue),
                                "never_got_through": sum(1 for q in queue if q["what_happened"].startswith("Never"))}
 
+    def live_missed(self, store: Store) -> list[dict]:
+        """Calls missed today on the live line (caller hung up before anyone answered), ranked like the replay queue."""
+        from app.services.calls import CALLS
+        out = []
+        today = dt.date.fromisoformat(REF_DATE)
+        for e in CALLS.missed_list():
+            cid = e["customer_id"]
+            cust = store.cust.get(cid) if cid else None
+            k = self.active_contract(cid, today) if cid else None
+            jobs = store.jobs_by_client.get(cid, []) if cid else []
+            hhmm = _paris_hhmm(e["ended_at"] or e["at"])
+            score = (TIER_RANK.get(k["tier"], 0) * 10 if k else 0) + (5 if jobs else 0)
+            out.append({
+                "id": e["id"], "live": True, "phone": e["phone_display"], "queue": "Live line",
+                "missed_at": [hhmm], "missed_count": 1, "customer_id": cid,
+                "customer_name": cust["name"] if cust else None, "tier": k["tier"] if k else None,
+                "open_job": jobs[0]["planif_id"] if jobs else None, "score": score,
+                "what_happened": f"Hung up after {e['ring_seconds'] or 0} s of ringing: nobody answered",
+                "sms_mock": f"Brévane: sorry we missed your call at {hhmm}. We will call you back within the hour. "
+                            f"You can also reply to this text with your problem.",
+                "called_back": e["called_back"], "source": "live line (this session)",
+            })
+        return out
+
     def missed_calls(self) -> dict:
         return {"day": self.callback_day, "window": "08:00-10:00", "queues": ["SAV IDF", "SAV Lyon"],
                 "stats": self.callback_stats, "queue": self.callbacks,
@@ -442,6 +466,15 @@ class Insights:
                 "sources": ["finance/factures_idf_sage.csv", "finance/factures_lyon_ebp.csv", SRC_IDF, SRC_LYON,
                             "contrats/contrats_maintenance.csv", "documents/conditions_contrats_2026.md",
                             "documents/grille_tarifaire_2026.md"]}
+
+
+def _paris_hhmm(iso_utc: str) -> str:
+    try:
+        from zoneinfo import ZoneInfo
+        t = dt.datetime.strptime(iso_utc, "%Y-%m-%dT%H:%M:%SZ").replace(tzinfo=dt.timezone.utc)
+        return t.astimezone(ZoneInfo("Europe/Paris")).strftime("%H:%M")
+    except Exception:
+        return iso_utc[11:16]
 
 
 INSIGHTS = Insights()

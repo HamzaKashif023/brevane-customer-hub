@@ -111,3 +111,9 @@ def dial() -> dict:
     events = [e for e in CALLS.list(before - 1)]
     return {"ok": True, "via": "n8n", "event": events[-1] if events else None}
 
+
+
+def hang_up() -> dict:
+    """The caller cut the call: if nobody answered yet, it becomes a missed call (and joins the callback list)."""
+    ev = CALLS.hang_up(CALLS.demo_phone())
+    return {"ok": True, "missed": bool(ev), "event": ev}

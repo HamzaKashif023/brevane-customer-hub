@@ -60,6 +60,31 @@ export function IncomingCall() {
     }
   }, [])
 
+  // Follow each open card's call: ringing -> answered | missed (caller hung up first).
+  const openIds = cards.map((c) => c.id).join(',')
+  useEffect(() => {
+    if (!openIds) return
+    let alive = true
+    const t = setInterval(async () => {
+      try {
+        const r = await api.callsState(openIds.split(',').map(Number))
+        if (!alive) return
+        setCards((prev) =>
+          prev.map((c) => {
+            const s = r.states.find((x) => x.id === c.id)
+            return s && s.state !== c.state ? { ...c, state: s.state, ring_seconds: s.ring_seconds } : c
+          }),
+        )
+      } catch {
+        /* keep polling */
+      }
+    }, POLL_MS)
+    return () => {
+      alive = false
+      clearInterval(t)
+    }
+  }, [openIds])
+
   if (cards.length === 0) return null
   const close = (id: number) => setCards((prev) => prev.filter((c) => c.id !== id))
 
@@ -74,17 +99,27 @@ export function IncomingCall() {
 
 function CallCard({ ev, onClose }: { ev: CallEvent; onClose: () => void }) {
   const unknown = ev.match === 'unknown' || !ev.customer_id
+  const missed = ev.state === 'missed'
+  const answered = ev.state === 'answered'
+  const [answering, setAnswering] = useState(false)
   return (
-    <div className="pointer-events-auto animate-in fade-in slide-in-from-right-8 duration-300 overflow-hidden rounded-xl border-2 border-emerald-500 bg-white shadow-2xl">
-      <div className="flex items-center gap-3 bg-emerald-600 px-3 py-2 text-white">
+    <div
+      className={cn(
+        'pointer-events-auto animate-in fade-in slide-in-from-right-8 duration-300 overflow-hidden rounded-xl border-2 bg-white shadow-2xl',
+        missed ? 'border-red-500' : 'border-emerald-500',
+      )}
+    >
+      <div className={cn('flex items-center gap-3 px-3 py-2 text-white', missed ? 'bg-red-600' : answered ? 'bg-emerald-700' : 'bg-emerald-600')}>
         <span className="relative flex size-9 shrink-0 items-center justify-center">
-          <span className="absolute inline-flex size-full animate-ping rounded-full bg-white/40" />
-          <span className="relative flex size-9 items-center justify-center rounded-full bg-white text-emerald-700">
-            <PhoneCallIcon className="size-4" />
+          {!missed && !answered && <span className="absolute inline-flex size-full animate-ping rounded-full bg-white/40" />}
+          <span className={cn('relative flex size-9 items-center justify-center rounded-full bg-white', missed ? 'text-red-600' : 'text-emerald-700')}>
+            {missed ? <PhoneMissedIcon className="size-4" /> : <PhoneCallIcon className="size-4" />}
           </span>
         </span>
         <div className="min-w-0 flex-1">
-          <div className="text-xs font-semibold tracking-wide uppercase">Incoming call</div>
+          <div className="text-xs font-semibold tracking-wide uppercase">
+            {missed ? 'Missed call' : answered ? 'In call' : 'Incoming call'}
+          </div>
           <div className="truncate font-mono text-base">{ev.phone_display || 'Hidden number'}</div>
         </div>
         <button type="button" onClick={onClose} className="rounded p-1 hover:bg-white/20" aria-label="Close">
@@ -93,6 +128,22 @@ function CallCard({ ev, onClose }: { ev: CallEvent; onClose: () => void }) {
       </div>
 
       <div className="space-y-2 p-3">
+        {missed && (
+          <div className="rounded-md border border-red-200 bg-red-50 p-2 text-xs text-red-900">
+            The caller hung up after {ev.ring_seconds ?? 0} s, before anyone answered. Added to the callback list with an
+            instant text.{' '}
+            <button
+              type="button"
+              className="font-medium underline"
+              onClick={() => {
+                goto('/desk/callbacks')
+                onClose()
+              }}
+            >
+              Open callbacks
+            </button>
+          </div>
+        )}
         <div className="flex flex-wrap items-center gap-1.5 text-[11px]">
           {ev.match && (
             <span className="rounded bg-slate-100 px-1.5 py-0.5 text-slate-700">
@@ -113,7 +164,20 @@ function CallCard({ ev, onClose }: { ev: CallEvent; onClose: () => void }) {
           <CallerCard customerId={ev.customer_id!} fallbackName={ev.customer_name} fallbackBranch={ev.branch} onNavigate={onClose} />
         )}
 
-        <div className="flex gap-2 pt-1">
+        <div className="flex flex-wrap gap-2 pt-1">
+          {!missed && !answered && (
+            <Button
+              size="sm"
+              className="bg-emerald-600 hover:bg-emerald-700"
+              disabled={answering}
+              onClick={async () => {
+                setAnswering(true)
+                await api.callAnswer(ev.id).catch(() => null)
+              }}
+            >
+              <PhoneIcon /> Answer
+            </Button>
+          )}
           {unknown ? (
             <Button
               size="sm"

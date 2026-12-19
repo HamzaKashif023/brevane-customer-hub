@@ -57,6 +57,7 @@ class CallService:
     def __init__(self) -> None:
         self.index: dict[str, str] = {}
         self.events: deque = deque(maxlen=50)
+        self.missed: deque = deque(maxlen=50)  # live missed calls (caller hung up before anyone answered)
         self.next_id = 1
         self.lock = threading.Lock()
         self.store: Store | None = None
@@ -108,10 +109,14 @@ class CallService:
                 "match": match if c else MATCH_UNKNOWN,
                 "simulated": simulated,
                 "provider": provider,
+                "state": "ringing",  # ringing -> answered | missed
+                "ended_at": None,
+                "ring_seconds": None,
+                "phone_e164": phone,
             }
             self.next_id += 1
             self.events.append(ev)
-        return ev
+        return _public(ev)
 
     def incoming(self, raw_phone: str | None, provider: str = "twilio") -> dict:
         p = normalize_phone(raw_phone)
@@ -134,7 +139,66 @@ class CallService:
 
     def list(self, after: int = 0) -> list[dict]:
         with self.lock:
-            return [e for e in self.events if e["id"] > after]
+            return [_public(e) for e in self.events if e["id"] > after]
+
+    def states(self, ids: list[int]) -> list[dict]:
+        with self.lock:
+            return [{"id": e["id"], "state": e["state"], "ring_seconds": e["ring_seconds"], "ended_at": e["ended_at"]}
+                    for e in self.events if e["id"] in ids]
+
+    def answer(self, event_id: int) -> dict | None:
+        with self.lock:
+            for e in self.events:
+                if e["id"] == event_id:
+                    if e["state"] == "ringing":
+                        e["state"] = "answered"
+                        e["ended_at"] = _now()
+                        e["ring_seconds"] = _secs(e["at"], e["ended_at"])
+                    return _public(e)
+        return None
+
+    def hang_up(self, phone: str | None, max_age_s: int = 600) -> dict | None:
+        """Caller hung up: the newest still-ringing call from this number becomes a missed call."""
+        now = _now()
+        with self.lock:
+            for e in reversed(self.events):
+                if e["phone_e164"] == phone and e["state"] == "ringing" and _secs(e["at"], now) <= max_age_s:
+                    e["state"] = "missed"
+                    e["ended_at"] = now
+                    e["ring_seconds"] = _secs(e["at"], now)
+                    out = dict(e)
+                    self.missed.appendleft(out)
+                    return _public(out)
+        return None
+
+    def missed_list(self) -> list[dict]:
+        with self.lock:
+            return [_public(e) | {"called_back": e.get("called_back", False)} for e in self.missed]
+
+    def mark_called_back(self, event_id: int) -> bool:
+        with self.lock:
+            for e in self.missed:
+                if e["id"] == event_id:
+                    e["called_back"] = True
+                    return True
+        return False
+
+    def reset(self) -> None:
+        with self.lock:
+            self.missed.clear()
+
+
+def _now() -> str:
+    return datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
+
+
+def _secs(a: str, b: str) -> int:
+    f = "%Y-%m-%dT%H:%M:%SZ"
+    return max(0, int((datetime.strptime(b, f) - datetime.strptime(a, f)).total_seconds()))
+
+
+def _public(e: dict) -> dict:
+    return {k: v for k, v in e.items() if k != "phone_e164"}
 
 
 CALLS = CallService()

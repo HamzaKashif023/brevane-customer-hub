@@ -91,9 +91,15 @@ export function PhonePage() {
     else void signal()
   }
 
-  function hangUp() {
+  async function hangUp() {
     call.current?.disconnect()
     setPhase('ended')
+    try {
+      const r = await api.phoneHangup()
+      setNote(r.missed ? 'You hung up before anyone answered: the hub logged a missed call and queued a callback.' : null)
+    } catch {
+      /* the call is over either way */
+    }
   }
 
   const active = phase === 'connecting' || phase === 'ringing' || phase === 'live'
@@ -132,19 +138,22 @@ export function PhonePage() {
         <div className={cn('text-lg', phase === 'error' ? 'text-red-400' : 'text-slate-200')} aria-live="polite">
           {status}
         </div>
-        {note ? <p className="max-w-xs text-sm text-amber-300">{note}</p> : null}
+        {note ? <p className="max-w-xs text-sm text-amber-300" data-note>{note}</p> : null}
       </div>
 
       <div className="flex flex-col items-center gap-6">
         {active ? (
-          <button
-            type="button"
-            onClick={hangUp}
-            aria-label="Hang up"
-            className="flex size-20 items-center justify-center rounded-full bg-red-600 shadow-lg active:scale-95"
-          >
-            <PhoneOffIcon className="size-9" />
-          </button>
+          <div className="flex flex-col items-center gap-2">
+            <button
+              type="button"
+              onClick={() => void hangUp()}
+              aria-label="Cut call"
+              className="flex size-20 items-center justify-center rounded-full bg-red-600 shadow-lg active:scale-95"
+            >
+              <PhoneOffIcon className="size-9" />
+            </button>
+            <span className="text-sm text-slate-300">Cut call</span>
+          </div>
         ) : (
           <button
             type="button"
