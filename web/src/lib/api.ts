@@ -255,11 +255,13 @@ export type CallEvent = {
   match: CallMatch | string | null
   simulated: boolean
   provider: 'twilio' | 'simulation' | string | null
-  state?: 'ringing' | 'answered' | 'missed'
+  state?: CallStateName
+  ai_status?: string | null
   ring_seconds?: number | null
   ended_at?: string | null
 }
-export type CallState = { id: number; state: 'ringing' | 'answered' | 'missed'; ring_seconds: number | null; ended_at: string | null }
+export type CallStateName = 'ringing' | 'answered' | 'missed' | 'ai' | 'ai_done' | 'handover'
+export type CallState = { id: number; state: CallStateName; ring_seconds: number | null; ended_at: string | null; ai_status: string | null }
 export type CallEventsResult = { events: CallEvent[] }
 export type SimulateCallResult = { ok: boolean; event: CallEvent | null; detail?: string }
 export type CallsDemo = {
@@ -420,6 +422,7 @@ export const api = {
     }),
   callsDemo: () => req<CallsDemo>('/calls/demo'),
   callsState: (ids: number[]) => req<{ states: CallState[] }>(`/calls/state?ids=${ids.join(',')}`),
+  callTranscript: (id: number) => req<{ turns: { who: string; text: string }[] }>(`/calls/${id}/transcript`),
   callAnswer: (id: number) => req<{ ok: boolean; event: CallEvent }>(`/calls/${id}/answer`, { method: 'POST' }),
   callbackDone: (id: number) => req<{ ok: boolean }>(`/callbacks/live/${id}/called-back`, { method: 'POST' }),
   phoneHangup: () => req<{ ok: boolean; missed: boolean; event: CallEvent | null }>('/phone/hangup', { method: 'POST' }),

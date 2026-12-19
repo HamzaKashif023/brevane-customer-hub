@@ -380,11 +380,13 @@ class Insights:
             hhmm = _paris_hhmm(e["ended_at"] or e["at"])
             score = (TIER_RANK.get(k["tier"], 0) * 10 if k else 0) + (5 if jobs else 0)
             out.append({
-                "id": e["id"], "live": True, "phone": e["phone_display"], "queue": "Live line",
+                "id": e["id"], "live": True, "phone": e["phone_display"],
+                "queue": "AI agent handover" if e.get("handover_reason") else "Live line",
                 "missed_at": [hhmm], "missed_count": 1, "customer_id": cid,
                 "customer_name": cust["name"] if cust else None, "tier": k["tier"] if k else None,
                 "open_job": jobs[0]["planif_id"] if jobs else None, "score": score,
-                "what_happened": f"Hung up after {e['ring_seconds'] or 0} s of ringing: nobody answered",
+                "what_happened": (e["handover_reason"] if e.get("handover_reason")
+                                  else f"Hung up after {e['ring_seconds'] or 0} s of ringing: nobody answered"),
                 "sms_mock": f"Brévane: sorry we missed your call at {hhmm}. We will call you back within the hour. "
                             f"You can also reply to this text with your problem.",
                 "called_back": e["called_back"], "source": "live line (this session)",

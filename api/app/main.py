@@ -26,6 +26,9 @@ from app.services.board import BOARD, BoardError  # noqa: E402
 from app.services.insights import INSIGHTS  # noqa: E402
 from app.services import notify as notify_svc  # noqa: E402
 from app.services import phone as phone_svc  # noqa: E402
+from app.services import voice_agent  # noqa: E402
+from fastapi import Request  # noqa: E402
+from fastapi.responses import Response  # noqa: E402
 from app.services import timeline as timeline_svc  # noqa: E402
 from app.services.data import DATA_DIR, get_store  # noqa: E402
 
@@ -291,7 +294,7 @@ def calls_incoming(body: IncomingCallIn, x_brevane_secret: str | None = Header(d
     expected = os.getenv("N8N_WEBHOOK_SECRET", "")
     if not expected or not hmac.compare_digest((x_brevane_secret or "").encode(), expected.encode()):
         return JSONResponse({"ok": False, "detail": "X-Brevane-Secret is invalid or not configured."}, status_code=401)
-    return {"ok": True, "event": CALLS.incoming(body.phone, body.provider or "twilio")}
+    return {"ok": True, "event": CALLS.incoming(body.phone, body.provider or "twilio", body.call_sid)}
 
 
 @app.post("/api/calls/simulate")
@@ -325,6 +328,35 @@ def phone_voice_token():
         return phone_svc.voice_token()
     except phone_svc.PhoneError as e:
         return JSONResponse({"ok": False, "detail": e.detail}, status_code=e.status)
+
+
+# ---------------------------------------------------------------- AI agent on the phone line (Twilio TwiML)
+async def _form(request: Request) -> dict:
+    return {k: str(v) for k, v in (await request.form()).items()}
+
+
+@app.post("/api/voice/answer")
+async def voice_answer(request: Request):
+    return Response(voice_agent.answer(get_store(), await _form(request)), media_type="text/xml")
+
+
+@app.post("/api/voice/turn")
+async def voice_turn(request: Request):
+    form = await _form(request)
+    from starlette.concurrency import run_in_threadpool
+    return Response(await run_in_threadpool(voice_agent.turn, get_store(), form), media_type="text/xml")
+
+
+@app.post("/api/voice/finish")
+async def voice_finish(request: Request):
+    form = await _form(request)
+    from starlette.concurrency import run_in_threadpool
+    return Response(await run_in_threadpool(voice_agent.finish, get_store(), form), media_type="text/xml")
+
+
+@app.get("/api/calls/{event_id}/transcript")
+def call_transcript(event_id: int):
+    return {"turns": voice_agent.transcript_for(event_id) or []}
 
 
 @app.post("/api/phone/hangup")

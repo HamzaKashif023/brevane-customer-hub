@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import { toast } from 'sonner'
-import { ArrowRightIcon, Loader2Icon, MailIcon, PhoneCallIcon, PhoneIcon, PhoneIncomingIcon, PhoneMissedIcon, SearchIcon, XIcon } from 'lucide-react'
+import { ArrowRightIcon, BotIcon, Loader2Icon, MailIcon, PhoneCallIcon, PhoneIcon, PhoneIncomingIcon, PhoneMissedIcon, SearchIcon, XIcon } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Skeleton } from '@/components/ui/skeleton'
 import { BranchBadge } from '@/components/BranchBadge'
@@ -72,7 +72,7 @@ export function IncomingCall() {
         setCards((prev) =>
           prev.map((c) => {
             const s = r.states.find((x) => x.id === c.id)
-            return s && s.state !== c.state ? { ...c, state: s.state, ring_seconds: s.ring_seconds } : c
+            return s && (s.state !== c.state || s.ai_status !== c.ai_status) ? { ...c, state: s.state, ring_seconds: s.ring_seconds, ai_status: s.ai_status } : c
           }),
         )
       } catch {
@@ -100,7 +100,9 @@ export function IncomingCall() {
 function CallCard({ ev, onClose }: { ev: CallEvent; onClose: () => void }) {
   const unknown = ev.match === 'unknown' || !ev.customer_id
   const missed = ev.state === 'missed'
-  const answered = ev.state === 'answered'
+  const handover = ev.state === 'handover'
+  const ai = ev.state === 'ai' || ev.state === 'ai_done'
+  const answered = ev.state === 'answered' || ai || handover
   const [answering, setAnswering] = useState(false)
   return (
     <div
@@ -118,7 +120,17 @@ function CallCard({ ev, onClose }: { ev: CallEvent; onClose: () => void }) {
         </span>
         <div className="min-w-0 flex-1">
           <div className="text-xs font-semibold tracking-wide uppercase">
-            {missed ? 'Missed call' : answered ? 'In call' : 'Incoming call'}
+            {missed
+              ? 'Missed call'
+              : handover
+                ? 'AI agent handed over'
+                : ev.state === 'ai'
+                  ? 'AI agent on the call'
+                  : ev.state === 'ai_done'
+                    ? 'Handled by AI agent'
+                    : answered
+                      ? 'In call'
+                      : 'Incoming call: AI agent picks up if nobody answers'}
           </div>
           <div className="truncate font-mono text-base">{ev.phone_display || 'Hidden number'}</div>
         </div>
@@ -144,6 +156,7 @@ function CallCard({ ev, onClose }: { ev: CallEvent; onClose: () => void }) {
             </button>
           </div>
         )}
+        {(ai || handover) && <AiStatus ev={ev} />}
         <div className="flex flex-wrap items-center gap-1.5 text-[11px]">
           {ev.match && (
             <span className="rounded bg-slate-100 px-1.5 py-0.5 text-slate-700">
@@ -204,6 +217,51 @@ function CallCard({ ev, onClose }: { ev: CallEvent; onClose: () => void }) {
           </Button>
         </div>
       </div>
+    </div>
+  )
+}
+
+function AiStatus({ ev }: { ev: CallEvent }) {
+  const [turns, setTurns] = useState<{ who: string; text: string }[]>([])
+  const live = ev.state === 'ai'
+  useEffect(() => {
+    let alive = true
+    const load = () =>
+      api
+        .callTranscript(ev.id)
+        .then((r) => alive && setTurns(r.turns))
+        .catch(() => {})
+    load()
+    if (!live) return () => {
+      alive = false
+    }
+    const t = setInterval(load, 2000)
+    return () => {
+      alive = false
+      clearInterval(t)
+    }
+  }, [ev.id, live, ev.ai_status])
+  const handover = ev.state === 'handover'
+  return (
+    <div className={cn('space-y-1.5 rounded-md border p-2 text-xs', handover ? 'border-amber-300 bg-amber-50 text-amber-950' : 'border-indigo-200 bg-indigo-50 text-indigo-950')}>
+      <div className="flex items-center gap-1.5 font-medium">
+        <BotIcon className="size-3.5" />
+        {ev.ai_status || 'AI agent on the call'}
+      </div>
+      {handover && (
+        <button type="button" className="underline" onClick={() => goto('/desk/callbacks')}>
+          In the callback list
+        </button>
+      )}
+      {turns.length > 0 && (
+        <ul className="max-h-40 space-y-0.5 overflow-y-auto">
+          {turns.slice(-6).map((t, i) => (
+            <li key={i}>
+              <span className="font-semibold">{t.who === 'Agent' ? 'AI agent' : 'Caller'}:</span> {t.text}
+            </li>
+          ))}
+        </ul>
+      )}
     </div>
   )
 }

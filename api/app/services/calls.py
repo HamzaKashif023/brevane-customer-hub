@@ -96,7 +96,8 @@ class CallService:
         }
 
     # ---- events
-    def _add(self, phone: str | None, cid: str | None, match: str, simulated: bool, provider: str) -> dict:
+    def _add(self, phone: str | None, cid: str | None, match: str, simulated: bool, provider: str,
+             call_sid: str | None = None) -> dict:
         c = self.store.cust.get(cid) if (self.store and cid) else None
         with self.lock:
             ev = {
@@ -113,18 +114,62 @@ class CallService:
                 "ended_at": None,
                 "ring_seconds": None,
                 "phone_e164": phone,
+                "call_sid": call_sid or None,
+                "ai_status": None,
             }
             self.next_id += 1
             self.events.append(ev)
         return _public(ev)
 
-    def incoming(self, raw_phone: str | None, provider: str = "twilio") -> dict:
-        p = normalize_phone(raw_phone)
+    def incoming(self, raw_phone: str | None, provider: str = "twilio", call_sid: str | None = None) -> dict:
+        raw = raw_phone or ""
+        if raw.startswith("client:"):  # browser call (Twilio Voice SDK): identity = the number's digits
+            raw = "+" + raw.split(":", 1)[1]
+        p = normalize_phone(raw)
         demo = self.demo_phone()
         if p and demo and p == demo:
-            return self._add(p, self.demo_customer_id(), MATCH_DEMO, False, provider or "twilio")
+            return self._add(p, self.demo_customer_id(), MATCH_DEMO, False, provider or "twilio", call_sid)
         cid = self.index.get(p) if p else None
-        return self._add(p, cid, MATCH_CRM if cid else MATCH_UNKNOWN, False, provider or "twilio")
+        return self._add(p, cid, MATCH_CRM if cid else MATCH_UNKNOWN, False, provider or "twilio", call_sid)
+
+    # ---- AI agent on the line
+    def by_sid(self, sid: str | None) -> dict | None:
+        if not sid:
+            return None
+        with self.lock:
+            for e in reversed(self.events):
+                if e["call_sid"] == sid:
+                    return dict(e)
+        return None
+
+    def latest_ringing(self, phone: str | None, max_age_s: int = 120) -> dict | None:
+        now = _now()
+        with self.lock:
+            for e in reversed(self.events):
+                if e["phone_e164"] == phone and e["state"] == "ringing" and _secs(e["at"], now) <= max_age_s:
+                    return dict(e)
+        return None
+
+    def set_ai(self, event_id: int, text: str, done: bool = False) -> None:
+        with self.lock:
+            for e in self.events:
+                if e["id"] == event_id:
+                    if e["state"] in ("ringing", "ai"):
+                        e["state"] = "ai_done" if done else "ai"
+                        if e["ring_seconds"] is None:
+                            e["ring_seconds"] = _secs(e["at"], _now())
+                    e["ai_status"] = text
+
+    def hand_over(self, event_id: int, reason: str) -> None:
+        """AI agent could not finish: the call joins the callback list for a person."""
+        with self.lock:
+            for e in self.events:
+                if e["id"] == event_id:
+                    e["state"] = "handover"
+                    e["ai_status"] = reason
+                    e["ended_at"] = _now()
+                    if not any(m["id"] == event_id for m in self.missed):
+                        self.missed.appendleft(dict(e) | {"handover_reason": reason})
 
     def simulate(self, customer_id: str | None) -> dict | None:
         cid = (customer_id or "").strip() or self.demo_customer_id()
@@ -143,7 +188,8 @@ class CallService:
 
     def states(self, ids: list[int]) -> list[dict]:
         with self.lock:
-            return [{"id": e["id"], "state": e["state"], "ring_seconds": e["ring_seconds"], "ended_at": e["ended_at"]}
+            return [{"id": e["id"], "state": e["state"], "ring_seconds": e["ring_seconds"], "ended_at": e["ended_at"],
+                     "ai_status": e["ai_status"]}
                     for e in self.events if e["id"] in ids]
 
     def answer(self, event_id: int) -> dict | None:
